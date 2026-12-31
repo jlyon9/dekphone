@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -18,6 +19,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private lateinit var policy: Policy
     private lateinit var pin: PinStore
+    private lateinit var updater: Updater
     private lateinit var content: LinearLayout
     private lateinit var scroller: ScrollView
     private val worker = Executors.newSingleThreadExecutor()
@@ -27,6 +29,8 @@ class MainActivity : Activity() {
     private var unlocked = false
     private var busy = false
     private var note: String? = null
+    private var updateStatus: String? = null
+    private var newVersion: String? = null
     private var countdown: TextView? = null
 
     private val tick = object : Runnable {
@@ -42,6 +46,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         policy = Policy(this)
         pin = PinStore(this)
+        updater = Updater(applicationContext, policy)
         val pad = dp(20)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -63,6 +68,8 @@ class MainActivity : Activity() {
         started = false
         unlocked = false
         note = null
+        updateStatus = null
+        newVersion = null
         main.removeCallbacks(tick)
     }
 
@@ -72,24 +79,39 @@ class MainActivity : Activity() {
     }
 
     /** Runs [action] in the background, then redraws the screen. */
-    private fun work(action: () -> List<String>) {
+    private fun <T> inBackground(action: () -> T, done: (Result<T>) -> Unit) {
         if (busy) return
         busy = true
         scrollTo = scroller.scrollY
         clear()
         text(R.string.working, 20f)
         worker.execute {
-            val result = try {
-                action().takeIf { it.isNotEmpty() }?.let { getString(R.string.could_not_change, it.joinToString()) }
-            } catch (e: Exception) {
-                e.toString()
-            }
+            val result = runCatching(action).onFailure { Log.e(TAG, "Failed", it) }
             main.post {
                 busy = false
-                note = result
+                done(result)
                 if (!isDestroyed) load()
             }
         }
+    }
+
+    private fun work(action: () -> List<String>) = inBackground(action) { result ->
+        note = result.fold(
+            { if (it.isEmpty()) null else getString(R.string.could_not_change, it.joinToString()) },
+            { it.toString() },
+        )
+    }
+
+    private fun checkForUpdates() = inBackground(updater::newerVersion) { result ->
+        newVersion = result.getOrNull()
+        updateStatus = result.fold(
+            { if (it == null) getString(R.string.up_to_date) else getString(R.string.update_available, it) },
+            { getString(R.string.check_failed) },
+        )
+    }
+
+    private fun installUpdate(version: String) = inBackground({ updater.install(version) }) {
+        updateStatus = getString(R.string.update_failed)
     }
 
     private fun load() {
@@ -163,6 +185,10 @@ class MainActivity : Activity() {
         }
         button(R.string.change_pin) { askNewPin { new -> work { pin.set(new); emptyList() } } }
         button(R.string.release) { confirmRelease() }
+        text(getString(R.string.version, updater.currentVersion), muted = true, top = SECTION_GAP)
+        button(R.string.check_updates) { checkForUpdates() }
+        updateStatus?.let { text(it) }
+        newVersion?.let { version -> button(R.string.update, primary = true) { installUpdate(version) } }
     }
 
     private fun confirmRelease() =

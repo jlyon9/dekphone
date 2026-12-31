@@ -83,6 +83,12 @@ class Policy(context: Context) {
         if (isActive) apply() else emptyList()
     }
 
+    /** Allows installs until [enforce] runs. The alarm runs it after 2 minutes if Dek stops during the update. */
+    fun allowUpdate() = locked {
+        setAlarm(SystemClock.elapsedRealtime() + UPDATE_LIMIT_MS)
+        setRule("install-apps", false)
+    }
+
     /** Restores the restrictions, or the alarm if a pause is still running. */
     fun enforce(): List<String> = locked {
         val left = pauseRemaining
@@ -166,5 +172,8 @@ class Policy(context: Context) {
     /** The screen and the receivers each create a Policy, so the lock is shared. */
     private fun <T> locked(block: () -> T): T = synchronized(LOCK, block)
 
-    private companion object { val LOCK = Any() }
+    private companion object {
+        val LOCK = Any()
+        const val UPDATE_LIMIT_MS = 2 * 60 * 1000L
+    }
 }

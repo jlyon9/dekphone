@@ -67,4 +67,20 @@ class RulesTest {
         listOf("1234", "123456", "12345678").forEach { assertTrue(it, PinStore.isValid(it)) }
         listOf("", "123", "123a", "123456789").forEach { assertFalse(it, PinStore.isValid(it)) }
     }
+
+    @Test fun newerVersions() {
+        assertTrue(Updater.isNewer("0.1.3", "0.1.2"))
+        assertTrue(Updater.isNewer("0.1.10", "0.1.9"))
+        assertTrue(Updater.isNewer("1.0", "0.9.9"))
+        assertFalse(Updater.isNewer("0.1.2", "0.1.2"))
+        assertFalse(Updater.isNewer("0.1.0", "0.1.2"))
+        assertFalse(Updater.isNewer("0.2", "0.2.0"))
+    }
+
+    @Test fun readsVersionFromGitHubAddress() {
+        assertEquals("0.1.0", Updater.versionFrom("https://github.com/jlyon9/dekphone/releases/tag/v0.1.0"))
+        for (bad in listOf(null, "", "https://github.com/login", "https://github.com/jlyon9/dekphone/releases/tag/v0.1-x")) {
+            assertThrows(java.io.IOException::class.java) { Updater.versionFrom(bad) }
+        }
+    }
 }

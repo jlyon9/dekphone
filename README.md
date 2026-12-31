@@ -58,7 +58,9 @@ To stop using Dek, tap **Release this phone**.
 
 ## Update Dek
 
-Tap **Pause restrictions**, then download `dek.apk` from the [latest release](https://github.com/jlyon9/dekphone/releases/latest) on the phone and open it.
+Unlock Dek with your PIN and tap **Check for updates**.
+
+In versions before 0.1.2, tap **Pause restrictions**, then download `dek.apk` from the [latest release](https://github.com/jlyon9/dekphone/releases/latest) on the phone and open it.
 
 ## Limitations
 
@@ -66,14 +68,14 @@ Dek does not filter texts, or web pages that open inside an allowed app. Your ch
 
 Dek has not been tested with Google Family Link.
 
-Dek has no internet permission and does not collect data.
+Dek only connects to GitHub, when you check for updates. It does not collect data.
 
 ## Build it yourself
 
 You need JDK 17, Python 3 and the Android SDK (platform 35 and build tools 35.0.0).
 
 1. Edit the default apps and restrictions in [`essentials.txt`](app/src/main/assets/essentials.txt).
-2. Replace `io.github.jlyon9.dekphone` with your own app ID, and set `URL` and `TAG_URL` in [`tools/make_qr.py`](tools/make_qr.py) to the addresses where you will host the APK.
+2. Replace `io.github.jlyon9.dekphone` with your own app ID, and set `URL` and `TAG_URL` in [`tools/make_qr.py`](tools/make_qr.py) to the addresses where you will host the APK. Set `REPO` in [`Updater.kt`](app/src/main/kotlin/io/github/jlyon9/dekphone/Updater.kt) to your own repo.
 3. Create a signing key, then build the APK and QR code:
 
    ```bash

@@ -7,7 +7,7 @@ import android.content.Intent
 import android.util.Log
 import kotlin.concurrent.thread
 
-private const val TAG = "dek"
+const val TAG = "dek"
 
 class AdminReceiver : DeviceAdminReceiver() {
     override fun onProfileProvisioningComplete(context: Context, intent: Intent) {
