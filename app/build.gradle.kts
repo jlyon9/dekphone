@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.jlyon9.dekphone"
         minSdk = 29
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.2.1"
+        versionCode = 8
+        versionName = "0.2.2"
         resourceConfigurations += "en"
     }
     signingConfigs {
@@ -37,9 +37,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        all { it.maxHeapSize = "3g"; it.maxParallelForks = 2 }
+    }
 }
 
 dependencies {
     implementation("com.google.android.material:material:1.14.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

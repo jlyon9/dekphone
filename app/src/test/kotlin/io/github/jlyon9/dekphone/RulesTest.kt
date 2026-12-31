@@ -15,7 +15,7 @@ class RulesTest {
         assertEquals(Preset.KINDS, preset.kinds)
         assertTrue("com.android.vending" in preset.hide)
         assertTrue(preset.rules.containsAll(Preset.PAUSABLE))
-        assertFalse("usb-debugging" in preset.rules)
+        assertTrue("usb-debugging" in preset.rules)
     }
 
     @Test fun presetReadsPackagesAndIgnoresComments() {

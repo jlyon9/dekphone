@@ -24,7 +24,7 @@ class Apps(private val context: Context) {
         query(Intent(Intent.ACTION_VIEW, Uri.parse("$scheme://example.com")).addCategory(Intent.CATEGORY_BROWSABLE))
     }.packages()
 
-    /** Hiding any of these could break calls, typing, accessibility or the phone itself. */
+    /** Hiding any of these could break calls, emergency alerts, typing, accessibility or the phone itself. */
     fun neverHide(): Set<String> {
         val telecom = context.getSystemService(TelecomManager::class.java)
         val phone = system(Intent(Intent.ACTION_DIAL, Uri.parse("tel:"))) +
@@ -37,7 +37,14 @@ class Apps(private val context: Context) {
             .installedAccessibilityServiceList.map { it.resolveInfo.serviceInfo.packageName }.filter(::isSystem)
         val core = query(LAUNCHER)
             .filter { it.uid % UIDS_PER_USER < Process.FIRST_APPLICATION_UID }.packages()
-        return phone + home + settings + keyboards + accessibility + core + context.packageName
+        return phone + emergency() + home + settings + keyboards + accessibility + core + context.packageName
+    }
+
+    /** Apps that show government alerts, or that hold emergency contacts and medical details. */
+    private fun emergency(): Set<String> {
+        val alerts = EMERGENCY_ALERTS.flatMap { pm.queryBroadcastReceivers(Intent(it), ANY_STATE) }
+            .map { it.activityInfo.packageName }.filter(::isSystem)
+        return alerts.toSet() + EMERGENCY_HELP.flatMap { system(Intent(it)) }
     }
 
     fun allowedBy(preset: Preset): Set<String> =
@@ -70,7 +77,7 @@ class Apps(private val context: Context) {
 
     /** Hidden apps only show up with MATCH_UNINSTALLED_PACKAGES. */
     private fun query(intent: Intent): List<ApplicationInfo> =
-        pm.queryIntentActivities(intent, PackageManager.MATCH_ALL or PackageManager.MATCH_UNINSTALLED_PACKAGES)
+        pm.queryIntentActivities(intent, ANY_STATE)
             .map { it.activityInfo.applicationInfo }
 
     private fun List<ApplicationInfo>.packages() = map { it.packageName }.toSet()
@@ -78,5 +85,16 @@ class Apps(private val context: Context) {
     private companion object {
         val LAUNCHER: Intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         const val UIDS_PER_USER = 100_000
+        const val ANY_STATE = PackageManager.MATCH_ALL or PackageManager.MATCH_UNINSTALLED_PACKAGES
+
+        /** Android 10 and Android 15 use different names for the same alert. */
+        val EMERGENCY_ALERTS = listOf(
+            "android.provider.Telephony.SMS_EMERGENCY_CB_RECEIVED",
+            "android.provider.action.SMS_EMERGENCY_CB_RECEIVED",
+        )
+        val EMERGENCY_HELP = listOf(
+            "android.telephony.action.EMERGENCY_ASSISTANCE",
+            "android.settings.EDIT_EMERGENCY_INFO",
+        )
     }
 }

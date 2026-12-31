@@ -160,15 +160,21 @@ class Policy(context: Context) {
     }
 
     private fun clearPause() {
-        alarms.cancel(alarmIntent())
+        alarms.cancel(alarmIntent(EXACT))
+        alarms.cancel(alarmIntent(BACKUP))
         prefs.edit().remove("pauseEnds").remove("pauseBoot").commit()
     }
 
-    private fun setAlarm(at: Long) =
-        alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarmIntent())
+    /** Android 12 cancels exact alarms if you turn them off in Settings. The backup stays, but can be minutes late. */
+    private fun setAlarm(at: Long) {
+        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarmIntent(BACKUP))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarmIntent(EXACT))
+        }
+    }
 
-    private fun alarmIntent(): PendingIntent = PendingIntent.getBroadcast(
-        context, 0, Intent(context, EnforceReceiver::class.java),
+    private fun alarmIntent(id: Int): PendingIntent = PendingIntent.getBroadcast(
+        context, id, Intent(context, EnforceReceiver::class.java),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -177,6 +183,8 @@ class Policy(context: Context) {
 
     private companion object {
         val LOCK = Any()
+        const val EXACT = 0
+        const val BACKUP = 1
         const val UPDATE_LIMIT_MS = 2 * 60 * 1000L
     }
 }

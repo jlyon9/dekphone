@@ -25,7 +25,9 @@ Dek only allows the following apps by default:
 
 After setting a PIN, you can configure Dek to allow or deny any app except Phone and Settings.
 
-Dek also blocks installing apps, uninstalling apps, adding users and safe mode. It does not restrict emergency calls or system updates.
+Dek also blocks installing apps, uninstalling apps, adding users and safe mode. From version 0.2.2, it also blocks USB debugging. It does not restrict emergency calls or system updates.
+
+From version 0.2.2, Dek keeps the built-in emergency apps it recognizes, but it may hide a phone maker's own SOS app. If the phone has one, check that it is allowed after you set a PIN.
 
 ## Set up a phone
 
@@ -64,7 +66,7 @@ In versions before 0.1.2, tap **Pause restrictions**, then download `dek.apk` fr
 
 ## Limitations
 
-Dek does not filter texts, or web pages that open inside an allowed app. Your child can still factory reset the phone, which removes Dek. USB debugging is also allowed in this version.
+Dek does not filter texts, or web pages that open inside an allowed app. Your child can still factory reset the phone, which removes Dek.
 
 Dek has not been tested with Google Family Link.
 
