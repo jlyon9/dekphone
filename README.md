@@ -2,7 +2,7 @@
 
 # Dek
 
-Dek limits an Android phone to calls, texts and the apps you allow. You install it by scanning a QR code when you set up the phone. Dek (เด็ก) is Thai for "child".
+Dek turns an Android phone into a dumb phone for kids. Dek is installed via QR code during the initial Android setup phase, from the welcome screen. Dek (เด็ก) is Thai for "kid".
 
 > [!WARNING]
 > Dek is experimental and unsupported. It has only been tested on a OnePlus 5 with LineageOS 22 (Android 15) and MindTheGapps. Google Play Protect may block it on other phones.
