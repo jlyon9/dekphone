@@ -73,7 +73,7 @@ Dek has no internet permission and does not collect data.
 You need JDK 17, Python 3 and the Android SDK (platform 35 and build tools 35.0.0).
 
 1. Edit the default apps and restrictions in [`essentials.txt`](app/src/main/assets/essentials.txt).
-2. Replace `io.github.jlyon9.dekphone` with your own app ID, and set `URL` in [`tools/make_qr.py`](tools/make_qr.py) to the address where you will host the APK.
+2. Replace `io.github.jlyon9.dekphone` with your own app ID, and set `URL` and `TAG_URL` in [`tools/make_qr.py`](tools/make_qr.py) to the addresses where you will host the APK.
 3. Create a signing key, then build the APK and QR code:
 
    ```bash

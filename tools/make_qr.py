@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Makes docs/qr.png, the code a parent scans during phone setup.
+"""Makes the QR code that installs Dek during phone setup.
 
-    tools/make_qr.py APK           verify the APK and write the QR code
-    tools/make_qr.py APK --check   also confirm the published download is this APK
+    tools/make_qr.py APK               docs/qr.png, installs the latest release
+    tools/make_qr.py APK --tag v0.1.0  out/qr.png, installs that release
 
-The code points at the latest GitHub release, so it only changes if the app ID,
-the signing key or the address changes. Needs the Python package "qrcode[pil]".
+Add --check to confirm that the published download is the same APK.
+Needs the Python package "qrcode[pil]".
 """
-import base64, hashlib, json, os, re, subprocess, sys, urllib.request
+import argparse, base64, hashlib, json, os, re, subprocess, sys, urllib.request
 from pathlib import Path
 
 URL = "https://github.com/jlyon9/dekphone/releases/latest/download/dek.apk"
+TAG_URL = "https://github.com/jlyon9/dekphone/releases/download/{}/dek.apk"
+ROOT = Path(__file__).resolve().parent.parent
 ADMIN = "io.github.jlyon9.dekphone/io.github.jlyon9.dekphone.AdminReceiver"
 P = "android.app.extra.PROVISIONING_"
 
@@ -27,19 +29,22 @@ def cert_checksum(apk):
 
 
 def main():
-    args = sys.argv[1:]
-    check = "--check" in args
-    args = [a for a in args if a != "--check"]
-    if len(args) != 1:
-        sys.exit(__doc__)
-    apk = Path(args[0])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("--tag")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    apk = args.apk
+    url = TAG_URL.format(args.tag) if args.tag else URL
+    out = ROOT / ("out/qr.png" if args.tag else "docs/qr.png")
+
     checksum = cert_checksum(apk)
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     print("APK SHA-256:         ", digest)
     print("Certificate checksum:", checksum)
 
-    if check:
-        with urllib.request.urlopen(URL, timeout=60) as r:
+    if args.check:
+        with urllib.request.urlopen(url, timeout=60) as r:
             if hashlib.sha256(r.read()).hexdigest() != digest:
                 sys.exit("The published file is not this APK")
         print("The published download matches")
@@ -47,11 +52,11 @@ def main():
     import qrcode
     payload = json.dumps({
         P + "DEVICE_ADMIN_COMPONENT_NAME": ADMIN,
-        P + "DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": URL,
+        P + "DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": url,
         P + "DEVICE_ADMIN_SIGNATURE_CHECKSUM": checksum,
         P + "LEAVE_ALL_SYSTEM_APPS_ENABLED": True,
     }, separators=(",", ":"))
-    out = Path(__file__).resolve().parent.parent / "docs/qr.png"
+    out.parent.mkdir(exist_ok=True)
     qrcode.make(payload).save(out)
     print("Wrote", out)
     print(payload)
