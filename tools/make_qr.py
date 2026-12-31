@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Makes the QR code that installs Dek during phone setup.
+"""Makes the QR codes for Dek.
 
-    tools/make_qr.py APK               docs/qr.png, installs the latest release
-    tools/make_qr.py APK --tag v0.1.0  out/qr.png, installs that release
+    tools/make_qr.py APK               docs/qr.png, sets up a phone with the latest release
+    tools/make_qr.py APK --tag v0.1.0  out/setup-qr.png and out/download-qr.png for that release
 
 Add --check to confirm that the published download is the same APK.
 Needs the Python package "qrcode[pil]".
@@ -36,7 +36,7 @@ def main():
     args = parser.parse_args()
     apk = args.apk
     url = TAG_URL.format(args.tag) if args.tag else URL
-    out = ROOT / ("out/qr.png" if args.tag else "docs/qr.png")
+    out = ROOT / ("out/setup-qr.png" if args.tag else "docs/qr.png")
 
     checksum = cert_checksum(apk)
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
@@ -59,6 +59,9 @@ def main():
     out.parent.mkdir(exist_ok=True)
     qrcode.make(payload).save(out)
     print("Wrote", out)
+    if args.tag:
+        qrcode.make(url).save(out.with_name("download-qr.png"))
+        print("Wrote", out.with_name("download-qr.png"))
     print(payload)
 
 
