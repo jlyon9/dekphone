@@ -9,7 +9,19 @@ Dek turns an Android phone into a dumb phone for kids. Dek is installed via QR c
 
 ## Default apps
 
-Phone, Messages, Contacts, Clock, Calculator, Calendar, Camera, Photos and Settings stay on the phone. Every other app with an icon is hidden, including browsers and the Play Store.
+Dek only allows the following apps by default:
+
+- Phone
+- Messages
+- Contacts
+- Clock
+- Calculator
+- Calendar
+- Camera
+- Photos
+- Settings
+
+After setting a PIN, you can configure Dek to allow or deny any app except Phone and Settings.
 
 Dek also blocks installing apps, uninstalling apps, adding users and safe mode. It does not restrict emergency calls or system updates.
 
