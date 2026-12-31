@@ -2,9 +2,12 @@ package io.github.jlyon9.dekphone
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.InputType
 import android.util.Log
 import android.view.View
@@ -108,6 +111,12 @@ class MainActivity : Activity() {
             { if (it == null) getString(R.string.up_to_date) else getString(R.string.update_available, it) },
             { getString(R.string.check_failed) },
         )
+        if (result.isFailure && unlocked) askForNetwork()
+    }
+
+    /** Some phones, including those with LineageOS, can turn off network access for one app. */
+    private fun askForNetwork() = confirm(R.string.network_question, R.string.network_yes) {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
     }
 
     private fun installUpdate(version: String) = inBackground({ updater.install(version) }) {

@@ -38,6 +38,9 @@ class Updater(private val context: Context, private val policy: Policy) {
     private fun latestVersion(): String {
         val connection = open("$REPO/releases/latest").apply { instanceFollowRedirects = false }
         try {
+            // getHeaderField hides connection errors, but responseCode throws them.
+            val code = connection.responseCode
+            if (code !in 300..399) throw IOException("HTTP $code")
             return versionFrom(connection.getHeaderField("Location"))
         } finally {
             connection.disconnect()
