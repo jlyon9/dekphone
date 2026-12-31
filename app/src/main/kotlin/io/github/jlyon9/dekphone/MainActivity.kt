@@ -37,10 +37,11 @@ class MainActivity : AppCompatActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var scrollTo = 0
-    private var started = false
+    private var resumed = false
     private var unlocked = false
     private var busy = false
     private var note: String? = null
+    private var lastApps = emptyList<AppRow>()
     private var updateStatus: String? = null
     private var newVersion: String? = null
     private var countdown: TextView? = null
@@ -74,24 +75,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        started = true
+    override fun onResume() {
+        super.onResume()
+        resumed = true
         if (policy.isPauseOverdue) work { policy.enforce() } else load()
         main.post(tick)
     }
 
-    override fun onStop() {
-        super.onStop()
-        started = false
+    /** Locks here, because Android can call onStop a second or more after you leave. */
+    override fun onPause() {
+        super.onPause()
+        resumed = false
         unlocked = false
         note = null
         updateStatus = null
         newVersion = null
         // Leaves nothing on screen that the next person could use without the PIN.
         dialog?.dismiss()
-        content.removeAllViews()
-        countdown = null
+        show(lastApps)
         main.removeCallbacks(tick)
     }
 
@@ -164,6 +165,7 @@ class MainActivity : AppCompatActivity() {
             val apps = if (policy.isOwner) policy.rows() else emptyList()
             main.post {
                 if (isDestroyed || busy) return@post
+                lastApps = apps
                 show(apps)
                 // Keeps your place in the list after you change a switch.
                 val y = scrollTo
@@ -272,7 +274,7 @@ class MainActivity : AppCompatActivity() {
                         if (isDestroyed) return@post
                         if (ok) {
                             // Stays locked if you left the app during the check.
-                            unlocked = started
+                            unlocked = resumed
                             load()
                         } else {
                             message(getString(R.string.pin_wrong))
