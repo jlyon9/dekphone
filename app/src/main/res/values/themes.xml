@@ -1,26 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <bool name="light">true</bool>
-    <style name="Base" parent="@android:style/Theme.Material.Light.NoActionBar" />
-    <style name="BaseDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert" />
-
-    <style name="Dek" parent="Base">
-        <item name="android:colorAccent">@color/accent</item>
+    <style name="Dek" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/quiet</item>
+        <item name="colorOnPrimaryContainer">@color/ink</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorOnSecondary">@color/on_accent</item>
+        <item name="colorSecondaryContainer">@color/quiet</item>
+        <item name="colorOnSecondaryContainer">@color/ink</item>
         <item name="android:colorBackground">@color/page</item>
-        <item name="android:textColorPrimary">@color/ink</item>
-        <item name="android:textColorSecondary">@color/muted</item>
-        <item name="android:windowBackground">@color/page</item>
-        <item name="android:statusBarColor">@color/page</item>
-        <item name="android:navigationBarColor">@color/page</item>
-        <item name="android:windowLightStatusBar">@bool/light</item>
-        <item name="android:windowLightNavigationBar">@bool/light</item>
-        <item name="android:alertDialogTheme">@style/DekDialog</item>
-    </style>
-    <style name="DekDialog" parent="BaseDialog">
-        <item name="android:colorAccent">@color/accent</item>
-        <item name="android:colorBackground">@color/page</item>
-        <item name="android:colorBackgroundFloating">@color/page</item>
-        <item name="android:textColorPrimary">@color/ink</item>
-        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="colorOnBackground">@color/ink</item>
+        <item name="colorSurface">@color/page</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorSurfaceContainer">@color/card</item>
+        <item name="colorSurfaceContainerHigh">@color/dialog</item>
+        <item name="colorSurfaceContainerHighest">@color/off</item>
+        <item name="colorOutline">@color/line</item>
+        <item name="colorOutlineVariant">@color/off</item>
     </style>
 </resources>

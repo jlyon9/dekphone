@@ -1,30 +1,39 @@
 package io.github.jlyon9.dekphone
 
-import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.text.InputType
 import android.util.Log
+import android.view.Gravity
 import android.view.View
-import android.widget.Button
-import android.widget.EditText
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.loadingindicator.LoadingIndicator
+import androidx.appcompat.R as A
+import com.google.android.material.R as M
 import java.util.concurrent.Executors
 
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
     private lateinit var policy: Policy
     private lateinit var pin: PinStore
     private lateinit var updater: Updater
     private lateinit var content: LinearLayout
     private lateinit var scroller: ScrollView
+    private lateinit var busyCover: FrameLayout
+    private lateinit var ui: Ui
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var scrollTo = 0
@@ -35,6 +44,7 @@ class MainActivity : Activity() {
     private var updateStatus: String? = null
     private var newVersion: String? = null
     private var countdown: TextView? = null
+    private var dialog: AlertDialog? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -50,13 +60,18 @@ class MainActivity : Activity() {
         policy = Policy(this)
         pin = PinStore(this)
         updater = Updater(applicationContext, policy)
-        val pad = dp(20)
-        content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
+        ui = Ui(this)
+        enableEdgeToEdge()
+        content = ui.column()
+        scroller = ScrollView(this).apply { clipToPadding = false; addView(content) }
+        busyCover = busyCover()
+        setContentView(FrameLayout(this).apply { addView(scroller); addView(busyCover) })
+        ViewCompat.setOnApplyWindowInsetsListener(scroller) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val side = ui.dp(16)
+            view.setPadding(bars.left + side, bars.top + side, bars.right + side, bars.bottom + side)
+            insets
         }
-        scroller = ScrollView(this).apply { fitsSystemWindows = true; addView(content) }
-        setContentView(scroller)
     }
 
     override fun onStart() {
@@ -73,6 +88,10 @@ class MainActivity : Activity() {
         note = null
         updateStatus = null
         newVersion = null
+        // Leaves nothing on screen that the next person could use without the PIN.
+        dialog?.dismiss()
+        content.removeAllViews()
+        countdown = null
         main.removeCallbacks(tick)
     }
 
@@ -86,16 +105,33 @@ class MainActivity : Activity() {
         if (busy) return
         busy = true
         scrollTo = scroller.scrollY
-        clear()
-        text(R.string.working, 20f)
+        showBusy(true)
         worker.execute {
             val result = runCatching(action).onFailure { Log.e(TAG, "Failed", it) }
             main.post {
                 busy = false
+                showBusy(false)
                 done(result)
                 if (!isDestroyed) load()
             }
         }
+    }
+
+    /** Blocks taps while Dek is working. */
+    private fun busyCover() = FrameLayout(this).apply {
+        visibility = View.GONE
+        isClickable = true
+        contentDescription = getString(R.string.working)
+        addView(LoadingIndicator(context), FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
+    }
+
+    /** The indicator waits a moment, so quick changes don't flash. */
+    private fun showBusy(on: Boolean) {
+        val indicator = busyCover.getChildAt(0)
+        indicator.animate().cancel()
+        indicator.alpha = 0f
+        busyCover.visibility = if (on) View.VISIBLE else View.GONE
+        if (on) indicator.animate().alpha(1f).setStartDelay(300)
     }
 
     private fun work(action: () -> List<String>) = inBackground(action) { result ->
@@ -137,67 +173,81 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun clear() {
+    private fun show(apps: List<AppRow>) = with(ui) {
         content.removeAllViews()
         countdown = null
-    }
-
-    private fun show(apps: List<AppRow>) {
-        clear()
-        note?.let { text(it) }
+        note?.let { words ->
+            content.card(M.attr.colorErrorContainer) { text(words, color = M.attr.colorOnErrorContainer) }
+        }
+        val top = if (note == null) 0 else 12
         when {
-            !policy.isOwner -> text(R.string.not_managed, 20f)
-            !policy.isActive -> {
-                text(R.string.setup_title, 24f)
-                text(R.string.setup_about, muted = true)
-                button(R.string.set_pin, primary = true) { askNewPin { new -> work { policy.start(new) } } }
-                button(R.string.release_early) { confirmRelease() }
+            !policy.isOwner -> content.card(M.attr.colorPrimaryContainer, top) { title(R.string.not_managed) }
+            !policy.isActive -> content.card(M.attr.colorPrimaryContainer, top) {
+                title(R.string.setup_title)
+                text(getString(R.string.setup_about), top = 8)
+                button(R.string.set_pin, top = 24) { askNewPin { new -> work { policy.start(new) } } }
+                button(R.string.release_early, A.attr.borderlessButtonStyle, top = 4) { confirmRelease() }
             }
-            else -> showManaged(apps)
+            else -> showManaged(apps, top)
         }
     }
 
-    private fun showManaged(apps: List<AppRow>) {
+    private fun showManaged(apps: List<AppRow>, top: Int) = with(ui) {
         val left = policy.pauseRemaining
-        text(if (left > 0) R.string.title_paused else R.string.title_on, 24f)
-        if (left > 0) {
-            countdown = text(pauseText(left), 18f)
-            button(R.string.end_pause, primary = true) { work { policy.endPause() } }
+        content.card(M.attr.colorPrimaryContainer, top) {
+            title(if (left > 0) R.string.title_paused else R.string.title_on)
+            if (left > 0) {
+                countdown = text(pauseText(left), M.attr.textAppearanceTitleMedium, top = 8)
+                button(R.string.end_pause, top = 24) { work { policy.endPause() } }
+            } else if (unlocked) {
+                button(R.string.pause, top = 24) { work { policy.startPause() } }
+                text(getString(R.string.pause_about), M.attr.textAppearanceBodyMedium, top = 4).gravity = Gravity.CENTER
+            }
+            if (!unlocked) {
+                text(getString(R.string.allowed_apps, apps.filter { it.allowed }.joinToString { it.label }), top = 8)
+                val style = if (left > 0) M.attr.materialButtonOutlinedStyle else M.attr.materialButtonStyle
+                button(R.string.unlock, style, top = if (left > 0) 8 else 24) { askPin() }
+            }
         }
-        if (!unlocked) {
-            text(getString(R.string.allowed_apps, apps.filter { it.allowed }.joinToString { it.label }))
-            button(R.string.unlock, primary = true) { askPin() }
-            return
+        if (unlocked) showSettings(apps, left > 0)
+    }
+
+    private fun showSettings(apps: List<AppRow>, paused: Boolean) = with(ui) {
+        content.section(R.string.apps)
+        content.group(apps.map { app ->
+            val wrong = !paused && app.hidden == app.allowed
+            val label = when {
+                !wrong -> app.label
+                app.hidden -> getString(R.string.still_hidden, app.label)
+                else -> getString(R.string.still_visible, app.label)
+            }
+            switchRow(label, app.icon, app.allowed) { on -> work { policy.setAllowed(app.pkg, on) } }
+        })
+        content.section(R.string.settings)
+        content.group(listOf(
+            actionRow(R.string.reset) {
+                confirm(R.string.reset_question, R.string.reset_yes) { work { policy.resetToEssentials() } }
+            },
+            actionRow(R.string.change_pin) { askNewPin { new -> work { pin.set(new); emptyList() } } },
+            actionRow(R.string.release, A.attr.colorError) { confirmRelease() },
+        ))
+        content.card(M.attr.colorSurfaceContainer, top = 32) {
+            text(getString(R.string.version, updater.currentVersion), M.attr.textAppearanceTitleMedium)
+            updateStatus?.let { text(it, color = M.attr.colorOnSurfaceVariant, top = 4) }
+            newVersion?.let { version -> button(R.string.update) { installUpdate(version) } }
+            button(R.string.check_updates, M.attr.materialButtonTonalStyle, top = if (newVersion == null) 16 else 4) {
+                checkForUpdates()
+            }
         }
-        if (left == 0L) {
-            button(R.string.pause, primary = true) { work { policy.startPause() } }
-            text(R.string.pause_about, 14f, muted = true, top = 0)
-        }
-        text(R.string.apps, 20f, top = SECTION_GAP)
-        for (app in apps) {
-            content.addView(Switch(this).apply {
-                val wrong = left == 0L && app.hidden == app.allowed
-                text = when {
-                    !wrong -> app.label
-                    app.hidden -> getString(R.string.still_hidden, app.label)
-                    else -> getString(R.string.still_visible, app.label)
-                }
-                textSize = 16f
-                isChecked = app.allowed
-                minHeight = dp(48)
-                setOnCheckedChangeListener { _, on -> work { policy.setAllowed(app.pkg, on) } }
-            })
-        }
-        text(R.string.settings, 20f, top = SECTION_GAP)
-        button(R.string.reset) {
-            confirm(R.string.reset_question, R.string.reset_yes) { work { policy.resetToEssentials() } }
-        }
-        button(R.string.change_pin) { askNewPin { new -> work { pin.set(new); emptyList() } } }
-        button(R.string.release) { confirmRelease() }
-        text(getString(R.string.version, updater.currentVersion), muted = true, top = SECTION_GAP)
-        button(R.string.check_updates) { checkForUpdates() }
-        updateStatus?.let { text(it) }
-        newVersion?.let { version -> button(R.string.update, primary = true) { installUpdate(version) } }
+    }
+
+    private fun ViewGroup.title(words: Int) = with(ui) {
+        text(getString(words), M.attr.textAppearanceHeadlineMediumEmphasized)
+    }
+
+    private fun ViewGroup.section(words: Int) = with(ui) {
+        text(getString(words), M.attr.textAppearanceTitleMediumEmphasized, A.attr.colorPrimary, top = 32)
+            .setPadding(dp(20), 0, dp(20), 0)
     }
 
     private fun confirmRelease() =
@@ -211,8 +261,9 @@ class MainActivity : Activity() {
     private fun askPin() {
         val wait = pin.waitMs()
         if (wait > 0) return message(getString(R.string.pin_wait, wait / 1000 + 1))
-        val field = pinField(R.string.pin)
-        AlertDialog.Builder(this).setTitle(R.string.pin_title).setView(field)
+        val fields = ui.dialogFields()
+        val field = with(ui) { fields.pinField(R.string.pin) }
+        dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.pin_title).setView(fields)
             .setPositiveButton(R.string.unlock_short) { _, _ ->
                 val typed = field.text.toString()
                 worker.execute {
@@ -233,14 +284,10 @@ class MainActivity : Activity() {
     }
 
     private fun askNewPin(use: (String) -> Unit) {
-        val first = pinField(R.string.new_pin)
-        val second = pinField(R.string.new_pin_again)
-        val fields = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(first)
-            addView(second)
-        }
-        AlertDialog.Builder(this).setTitle(R.string.setup_title).setView(fields)
+        val fields = ui.dialogFields()
+        val first = with(ui) { fields.pinField(R.string.new_pin) }
+        val second = with(ui) { fields.pinField(R.string.new_pin_again) }
+        dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.setup_title).setView(fields)
             .setMessage(R.string.new_pin_warning)
             .setPositiveButton(R.string.save) { _, _ ->
                 val typed = first.text.toString()
@@ -253,48 +300,13 @@ class MainActivity : Activity() {
             .setNegativeButton(R.string.cancel, null).show()
     }
 
-    private fun pinField(label: Int) = EditText(this).apply {
-        setHint(label)
-        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-    }
-
     private fun confirm(question: Int, yes: Int, action: () -> Unit) {
-        AlertDialog.Builder(this).setMessage(question)
+        dialog = MaterialAlertDialogBuilder(this).setMessage(question)
             .setPositiveButton(yes) { _, _ -> action() }
             .setNegativeButton(R.string.cancel, null).show()
     }
 
     private fun message(words: String) {
-        AlertDialog.Builder(this).setMessage(words).setPositiveButton(R.string.ok, null).show()
-    }
-
-    private fun text(words: Int, size: Float = 16f, muted: Boolean = false, top: Int = 6) =
-        text(getString(words), size, muted, top)
-
-    private fun text(words: String, size: Float = 16f, muted: Boolean = false, top: Int = 6): TextView =
-        TextView(this).apply {
-            text = words
-            textSize = size
-            setTextColor(getColor(if (muted) R.color.muted else R.color.ink))
-            // Android insets buttons by 4dp, so this lines the text up with them.
-            setPadding(dp(4), dp(top), dp(4), dp(6))
-            content.addView(this)
-        }
-
-    private fun button(label: Int, primary: Boolean = false, action: () -> Unit): View =
-        Button(this).apply {
-            setText(label)
-            isAllCaps = false
-            textSize = 16f
-            backgroundTintList = getColorStateList(if (primary) R.color.accent else R.color.quiet)
-            setTextColor(getColor(if (primary) R.color.on_accent else R.color.accent))
-            setOnClickListener { action() }
-            content.addView(this)
-        }
-
-    private fun dp(size: Int) = (size * resources.displayMetrics.density).toInt()
-
-    private companion object {
-        const val SECTION_GAP = 32 // dp
+        dialog = MaterialAlertDialogBuilder(this).setMessage(words).setPositiveButton(R.string.ok, null).show()
     }
 }

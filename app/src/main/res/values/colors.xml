@@ -6,9 +6,13 @@
 
     <!-- App -->
     <color name="page">#F7F4ED</color>
+    <color name="card">#FFFDF9</color>
+    <color name="dialog">#FFFDF9</color>
     <color name="ink">#4A3420</color>
     <color name="muted">#6B5A48</color>
+    <color name="line">#8A7A68</color>
     <color name="accent">#1A6B5C</color>
     <color name="on_accent">#FFFFFF</color>
-    <color name="quiet">#E2EDE9</color>
+    <color name="quiet">#D3E5DF</color>
+    <color name="off">#E9E3D7</color>
 </resources>

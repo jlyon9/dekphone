@@ -16,8 +16,9 @@ android {
         applicationId = "io.github.jlyon9.dekphone"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.1.4"
+        versionCode = 6
+        versionName = "0.2.0"
+        resourceConfigurations += "en"
     }
     signingConfigs {
         if (keyStoreFile.exists()) create("release") {
@@ -39,5 +40,6 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.material:material:1.14.0")
     testImplementation("junit:junit:4.13.2")
 }

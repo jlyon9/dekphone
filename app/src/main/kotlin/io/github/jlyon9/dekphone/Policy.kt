@@ -7,10 +7,11 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.SystemClock
 
-data class AppRow(val pkg: String, val label: String, val allowed: Boolean, val hidden: Boolean)
+class AppRow(val pkg: String, val label: String, val icon: Drawable, val allowed: Boolean, val hidden: Boolean)
 
 /**
  * Applies and removes the restrictions, which are on once a PIN is set.
@@ -116,8 +117,10 @@ class Policy(context: Context) {
     fun rows(): List<AppRow> = locked {
         val allowed = allowed
         switchable().mapNotNull { pkg ->
-            val label = apps.info(pkg)?.loadLabel(context.packageManager) ?: return@mapNotNull null
-            AppRow(pkg, label.toString(), pkg in allowed, dpm.isApplicationHidden(admin, pkg))
+            val info = apps.info(pkg) ?: return@mapNotNull null
+            val label = info.loadLabel(context.packageManager).toString()
+            val icon = info.loadIcon(context.packageManager)
+            AppRow(pkg, label, icon, pkg in allowed, dpm.isApplicationHidden(admin, pkg))
         }.sortedWith(compareByDescending<AppRow> { it.allowed }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.label })
     }
 
