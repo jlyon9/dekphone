@@ -53,7 +53,7 @@
     <string name="reset_yes">Go back</string>
     <string name="release_question">Permanently remove all restrictions? Dek cannot manage apps on this phone again without a factory reset.</string>
     <string name="release_yes">Release</string>
-    <string name="network_question">Dek needs internet access to check for updates. In the next screen, allow Wi-Fi and mobile data for Dek.</string>
+    <string name="network_question">Dek needs internet access to check for updates. On the next screen, tap \"Wi-Fi data usage\", then turn on \"Allow network access\".</string>
     <string name="network_yes">Open settings</string>
 
     <!-- Other -->
