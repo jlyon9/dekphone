@@ -27,7 +27,7 @@ Dek also blocks installing apps, uninstalling apps, adding users and safe mode. 
 
 ## Set up a phone
 
-Setup erases the phone. You need Android 10 or later, Wi-Fi and another screen to show the QR code.
+You must factory reset the phone during setup. You need Android 10 or later, Wi-Fi, and another screen to show and scan the QR code from.
 
 1. Back up the phone and remove its Google account. If you leave the account on, the phone may ask for it after the reset.
 2. Factory reset the phone.
