@@ -7,6 +7,8 @@ Dek turns an Android phone into a dumb phone for kids. Dek is installed via QR c
 > [!WARNING]
 > Dek is experimental and unsupported. It has only been tested on a OnePlus 5 with LineageOS 22 (Android 15) and MindTheGapps. Google Play Protect may block it on other phones.
 
+Dek was written with Claude Code. I designed it and tested it on my own phone. Code review is welcome.
+
 ## Default apps
 
 Dek only allows the following apps by default:
