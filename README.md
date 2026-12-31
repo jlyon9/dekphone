@@ -28,7 +28,7 @@ Setup erases the phone. You need Android 10 or later, Wi-Fi and another screen t
 
    If you see "App blocked to protect your device", you can't use Dek on that phone. Factory reset it to set it up normally.
 
-6. Open Dek and set a PIN of 4 to 8 digits. Until you do, only the browser is hidden.
+6. Open Dek and set a PIN of 4 to 8 digits. Restrictions are not applied until you do.
 
 The Play Store should now be gone from the app list.
 
