@@ -5,7 +5,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.os.Bundle
 
-/** Setup asks which kind of management to use. The answer is always "fully managed device". */
+/** Tells Android setup to make Dek the device owner. */
 class ProvisioningModeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,7 +22,7 @@ class ProvisioningModeActivity : Activity() {
     }
 }
 
-/** Setup asks the app to prepare the phone before the home screen appears. */
+/** Runs near the end of Android setup, before the home screen appears. */
 class PolicyComplianceActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

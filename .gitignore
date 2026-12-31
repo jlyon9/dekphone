@@ -1,9 +1,6 @@
 .gradle/
 .kotlin/
 build/
-local.properties
-*.jks
-*.keystore
-*.p12
-keystore.properties
 out/
+local.properties
+*.p12

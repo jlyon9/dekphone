@@ -1,8 +1,9 @@
 package io.github.jlyon9.dekphone
 
+import android.annotation.SuppressLint
 import android.os.UserManager
 
-/** The parsed preset file. A typo fails loudly, and a unit test parses the shipped file. */
+/** The contents of essentials.txt. */
 data class Preset(
     val kinds: Set<String>,
     val packages: Set<String>,
@@ -12,7 +13,7 @@ data class Preset(
     companion object {
         val KINDS = setOf("messages", "contacts", "clock", "calculator", "calendar", "camera", "photos")
 
-        /** Rule names used in the preset file, and the Android restriction behind each one. */
+        @SuppressLint("InlinedApi") // Policy skips private-space before Android 15.
         val RULES = mapOf(
             "install-apps" to UserManager.DISALLOW_INSTALL_APPS,
             "uninstall-apps" to UserManager.DISALLOW_UNINSTALL_APPS,
@@ -24,7 +25,7 @@ data class Preset(
             "usb-debugging" to UserManager.DISALLOW_DEBUGGING_FEATURES,
         )
 
-        /** Lifted during a pause, so a parent can install, update and remove apps. */
+        /** Lifted during a pause. */
         val PAUSABLE = setOf("install-apps", "uninstall-apps", "unknown-sources")
 
         fun parse(text: String): Preset {

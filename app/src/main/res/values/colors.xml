@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The logo. The same in light and dark. -->
+    <!-- Logo -->
     <color name="teal">#1A6B5C</color>
     <color name="cream">#F7F4ED</color>
 
-    <!-- The app's screens. values-night has the dark versions. -->
+    <!-- App -->
     <color name="page">#F7F4ED</color>
     <color name="ink">#4A3420</color>
     <color name="muted">#6B5A48</color>

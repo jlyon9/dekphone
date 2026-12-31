@@ -1,20 +1,20 @@
 package io.github.jlyon9.dekphone
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
-import android.provider.Settings
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
-/** Waits after wrong guesses: none for the first four, then 30 seconds, doubling up to 15 minutes. */
+/** Four free guesses, then a 30 second wait that doubles up to 15 minutes. */
 object Lockout {
     fun delay(failures: Int): Long =
         if (failures < 5) 0 else (30_000L shl (failures - 5).coerceAtMost(5)).coerceAtMost(15 * 60_000L)
 
-    /** Uses the time since boot. After a restart the full wait starts again, so restarting never helps. */
+    /** A restart starts the full wait again. */
     fun remaining(failures: Int, failedAt: Long, failedBoot: Int, now: Long, boot: Int): Long {
         val start = if (boot == failedBoot) failedAt else 0
         return (delay(failures) - (now - start)).coerceAtLeast(0)
@@ -41,6 +41,7 @@ object PinHash {
             .generateSecret(PBEKeySpec(pin.toCharArray(), salt, iterations, 256)).encoded
 }
 
+@SuppressLint("ApplySharedPref") // A wrong guess must be on disk before the next one.
 class PinStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("pin", Context.MODE_PRIVATE)
 
@@ -59,7 +60,7 @@ class PinStore(private val context: Context) {
     fun check(pin: String): Boolean {
         val stored = prefs.getString("hash", null) ?: return false
         if (waitMs() > 0) return false
-        // Count the guess before checking it, so closing the app mid-check doesn't give a free one.
+        // Counted before the check, so closing the app halfway doesn't give a free guess.
         check(
             prefs.edit()
                 .putInt("failures", prefs.getInt("failures", 0) + 1)
@@ -80,6 +81,3 @@ class PinStore(private val context: Context) {
         fun isValid(pin: String) = pin.length in 4..8 && pin.all { it in '0'..'9' }
     }
 }
-
-fun bootCount(context: Context): Int =
-    Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)

@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// The signing key lives outside the repo. See tools/make_key.sh.
+// Created by tools/make_key.sh
 val keyDir = File(System.getProperty("user.home"), ".config/dekphone")
 val keyStoreFile = File(keyDir, "release.p12")
 
@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.jlyon9.dekphone"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
     signingConfigs {
         if (keyStoreFile.exists()) create("release") {

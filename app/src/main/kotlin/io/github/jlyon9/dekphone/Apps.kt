@@ -1,0 +1,82 @@
+package io.github.jlyon9.dekphone
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Process
+import android.provider.AlarmClock
+import android.provider.MediaStore
+import android.provider.Settings
+import android.provider.Telephony
+import android.telecom.TelecomManager
+import android.view.accessibility.AccessibilityManager
+import android.view.inputmethod.InputMethodManager
+
+/** Looks up installed apps by what they do. */
+class Apps(private val context: Context) {
+    private val pm = context.packageManager
+
+    fun withIcon(): Set<String> = query(LAUNCHER).packages()
+
+    fun browsers(): Set<String> = listOf("http", "https").flatMap { scheme ->
+        query(Intent(Intent.ACTION_VIEW, Uri.parse("$scheme://example.com")).addCategory(Intent.CATEGORY_BROWSABLE))
+    }.packages()
+
+    /** Hiding any of these could break calls, typing, accessibility or the phone itself. */
+    fun neverHide(): Set<String> {
+        val telecom = context.getSystemService(TelecomManager::class.java)
+        val phone = system(Intent(Intent.ACTION_DIAL, Uri.parse("tel:"))) +
+            setOfNotNull(telecom.defaultDialerPackage, telecom.systemDialerPackage)
+        val home = category(Intent.CATEGORY_HOME)
+        val settings = system(Intent(Settings.ACTION_SETTINGS))
+        val keyboards = context.getSystemService(InputMethodManager::class.java)
+            .inputMethodList.map { it.packageName }.filter(::isSystem)
+        val accessibility = context.getSystemService(AccessibilityManager::class.java)
+            .installedAccessibilityServiceList.map { it.resolveInfo.serviceInfo.packageName }.filter(::isSystem)
+        val core = query(LAUNCHER)
+            .filter { it.uid % UIDS_PER_USER < Process.FIRST_APPLICATION_UID }.packages()
+        return phone + home + settings + keyboards + accessibility + core + context.packageName
+    }
+
+    fun allowedBy(preset: Preset): Set<String> =
+        preset.kinds.flatMap(::ofKind).toSet() - browsers() + preset.packages - preset.hide
+
+    fun info(pkg: String): ApplicationInfo? = try {
+        pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun ofKind(kind: String): Set<String> = when (kind) {
+        "messages" -> system(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))) +
+            setOfNotNull(Telephony.Sms.getDefaultSmsPackage(context))
+        "contacts" -> category(Intent.CATEGORY_APP_CONTACTS)
+        "clock" -> system(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+        "calculator" -> category(Intent.CATEGORY_APP_CALCULATOR)
+        "calendar" -> category(Intent.CATEGORY_APP_CALENDAR)
+        "camera" -> system(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+        "photos" -> category(Intent.CATEGORY_APP_GALLERY)
+        else -> error("Unknown kind: $kind")
+    }
+
+    private fun category(name: String) = system(Intent(Intent.ACTION_MAIN).addCategory(name))
+
+    /** Built-in apps only. Otherwise an installed app could claim to be the calendar. */
+    private fun system(intent: Intent) = query(intent).packages().filter(::isSystem).toSet()
+
+    private fun isSystem(pkg: String) = info(pkg)?.let { it.flags and ApplicationInfo.FLAG_SYSTEM != 0 } ?: false
+
+    /** Hidden apps only show up with MATCH_UNINSTALLED_PACKAGES. */
+    private fun query(intent: Intent): List<ApplicationInfo> =
+        pm.queryIntentActivities(intent, PackageManager.MATCH_ALL or PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            .map { it.activityInfo.applicationInfo }
+
+    private fun List<ApplicationInfo>.packages() = map { it.packageName }.toSet()
+
+    private companion object {
+        val LAUNCHER: Intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        const val UIDS_PER_USER = 100_000
+    }
+}

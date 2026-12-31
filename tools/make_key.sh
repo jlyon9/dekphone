@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Creates your release signing key outside the repo. Never overwrites an existing one.
-# Back up the whole folder. Without it you can't publish updates, and the QR code stops working.
+# Creates a signing key in ~/.config/dekphone, unless there already is one.
+# Back up that folder. You need the same key to publish updates.
 set -euo pipefail
 umask 077
 dir="$HOME/.config/dekphone"

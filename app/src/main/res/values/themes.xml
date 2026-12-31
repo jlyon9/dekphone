@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Dek" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <bool name="light">true</bool>
+    <style name="Base" parent="@android:style/Theme.Material.Light.NoActionBar" />
+    <style name="BaseDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert" />
+
+    <style name="Dek" parent="Base">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorBackground">@color/page</item>
         <item name="android:textColorPrimary">@color/ink</item>
@@ -8,15 +12,15 @@
         <item name="android:windowBackground">@color/page</item>
         <item name="android:statusBarColor">@color/page</item>
         <item name="android:navigationBarColor">@color/page</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:windowLightNavigationBar">@bool/light</item>
         <item name="android:alertDialogTheme">@style/DekDialog</item>
     </style>
-    <style name="DekDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+    <style name="DekDialog" parent="BaseDialog">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorBackground">@color/page</item>
+        <item name="android:colorBackgroundFloating">@color/page</item>
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/muted</item>
-        <item name="android:colorBackgroundFloating">@color/page</item>
     </style>
 </resources>

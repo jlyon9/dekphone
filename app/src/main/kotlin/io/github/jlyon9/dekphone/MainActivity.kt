@@ -15,10 +15,6 @@ import android.widget.Switch
 import android.widget.TextView
 import java.util.concurrent.Executors
 
-/**
- * Without the PIN: what is allowed, and a button to end a pause.
- * With the PIN: app switches, pause, reset to Essentials, change PIN and release.
- */
 class MainActivity : Activity() {
     private lateinit var policy: Policy
     private lateinit var pin: PinStore
@@ -58,11 +54,10 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         started = true
-        if (policy.isOverdue()) work { policy.enforce() } else load()
+        if (policy.isPauseOverdue) work { policy.enforce() } else load()
         main.post(tick)
     }
 
-    /** Leaving the app locks it again. */
     override fun onStop() {
         super.onStop()
         started = false
@@ -76,13 +71,13 @@ class MainActivity : Activity() {
         worker.shutdown()
     }
 
-    // ---- Work off the main thread, then redraw ----
-
+    /** Runs [action] in the background, then redraws the screen. */
     private fun work(action: () -> List<String>) {
         if (busy) return
         busy = true
         scrollTo = scroller.scrollY
-        show(emptyList(), working = true)
+        clear()
+        text(R.string.working, 20f)
         worker.execute {
             val result = try {
                 action().takeIf { it.isNotEmpty() }?.let { getString(R.string.could_not_change, it.joinToString()) }
@@ -99,11 +94,11 @@ class MainActivity : Activity() {
 
     private fun load() {
         worker.execute {
-            val apps = if (policy.isOwner) policy.apps() else emptyList()
+            val apps = if (policy.isOwner) policy.rows() else emptyList()
             main.post {
                 if (isDestroyed || busy) return@post
                 show(apps)
-                // Stay at the same place in the list after a switch is changed.
+                // Keeps your place in the list after you change a switch.
                 val y = scrollTo
                 scrollTo = 0
                 scroller.post { scroller.scrollTo(0, y) }
@@ -111,15 +106,13 @@ class MainActivity : Activity() {
         }
     }
 
-    // ---- The screen ----
-
-    private fun show(apps: List<AppRow>, working: Boolean = false) {
+    private fun clear() {
         content.removeAllViews()
         countdown = null
-        if (working) {
-            text(R.string.working, 20f)
-            return
-        }
+    }
+
+    private fun show(apps: List<AppRow>) {
+        clear()
         note?.let { text(it) }
         when {
             !policy.isOwner -> text(R.string.not_managed, 20f)
@@ -166,9 +159,7 @@ class MainActivity : Activity() {
         }
         text(R.string.settings, 20f, top = SECTION_GAP)
         button(R.string.reset) {
-            confirm(R.string.reset_question, R.string.reset_yes) {
-                work { policy.resetToEssentials() }
-            }
+            confirm(R.string.reset_question, R.string.reset_yes) { work { policy.resetToEssentials() } }
         }
         button(R.string.change_pin) { askNewPin { new -> work { pin.set(new); emptyList() } } }
         button(R.string.release) { confirmRelease() }
@@ -182,8 +173,6 @@ class MainActivity : Activity() {
         return getString(R.string.pause_left, seconds / 60, seconds % 60)
     }
 
-    // ---- Dialogs ----
-
     private fun askPin() {
         val wait = pin.waitMs()
         if (wait > 0) return message(getString(R.string.pin_wait, wait / 1000 + 1))
@@ -196,7 +185,7 @@ class MainActivity : Activity() {
                     main.post {
                         if (isDestroyed) return@post
                         if (ok) {
-                            // Ignore a correct PIN if the app was left while it was being checked.
+                            // Stays locked if you left the app during the check.
                             unlocked = started
                             load()
                         } else {
@@ -252,12 +241,11 @@ class MainActivity : Activity() {
             text = words
             textSize = size
             setTextColor(getColor(if (muted) R.color.muted else R.color.ink))
-            // Lines up with the button edges, which Android insets by 4dp.
+            // Android insets buttons by 4dp, so this lines the text up with them.
             setPadding(dp(4), dp(top), dp(4), dp(6))
             content.addView(this)
         }
 
-    /** One main action per screen is solid teal. The rest are quieter. */
     private fun button(label: Int, primary: Boolean = false, action: () -> Unit): View =
         Button(this).apply {
             setText(label)
@@ -272,7 +260,6 @@ class MainActivity : Activity() {
     private fun dp(size: Int) = (size * resources.displayMetrics.density).toInt()
 
     private companion object {
-        /** Space above a new section, in dp, so it's clear what belongs together. */
-        const val SECTION_GAP = 32
+        const val SECTION_GAP = 32 // dp
     }
 }

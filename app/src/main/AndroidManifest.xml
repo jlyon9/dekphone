@@ -2,13 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Sees installed apps, so it can hide the ones that are not allowed. -->
+    <!-- Finds the apps to hide -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <!-- Puts the rules back after a restart. -->
+    <!-- Restores restrictions after a restart -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Ends a pause on time. -->
+    <!-- Ends a pause on time -->
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
@@ -47,7 +47,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Both are required for QR setup on Android 12 and later. -->
+        <!-- Android 12 and later need both of these for QR setup -->
         <activity
             android:name=".ProvisioningModeActivity"
             android:exported="true"

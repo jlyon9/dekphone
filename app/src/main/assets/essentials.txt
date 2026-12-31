@@ -1,12 +1,12 @@
-# The "Essentials" preset. Edit this file, then rebuild the app.
+# Default apps and restrictions. Rebuild the app after you change this file.
 #
-#   allow <kind>       the phone's own app for that job (kinds are listed below)
-#   allow <package>    one specific app
-#   hide <package>     always hidden by the preset, even if a kind above matches it
-#   block <rule>       a phone rule
+# allow <kind>       the built-in app of that kind
+# allow <package>    a specific app
+# hide <package>     hide an app that an "allow <kind>" line would include
+# block <rule>       turn on a restriction
 #
-# Any other app with an icon is hidden. So is every browser.
-# The Phone app, Settings, the home screen, keyboards and accessibility tools are never hidden.
+# All other apps with an icon are hidden, except the phone app, Settings,
+# the home screen, keyboards and accessibility tools.
 
 allow messages
 allow contacts
@@ -26,8 +26,6 @@ block add-users
 block work-profile
 block private-space
 block safe-mode
-
-# Off in this version. A computer connected by USB can use debugging to get around some rules.
 # block usb-debugging
 
-# Factory reset is deliberately not available as a rule. It is the way out if the PIN is lost.
+# There is no rule for factory reset, because it is the only way out if you forget the PIN.
