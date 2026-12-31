@@ -2,101 +2,78 @@
 
 # Dek
 
-Dek turns an Android phone into a simple phone for a child. You scan a QR code when you set up the phone, choose a PIN, and only the apps you allow are left. Dek (เด็ก) is Thai for "child".
+Dek limits an Android phone to calls, texts and the apps you allow. You install it by scanning a QR code when you set up the phone. Dek (เด็ก) is Thai for "child".
 
 > [!WARNING]
-> Dek is experimental and has no support. Setup and app hiding are tested on one phone: a OnePlus 5 with LineageOS 22 (Android 15) and Google apps. Do not use it on a phone your child depends on.
+> Dek is experimental and unsupported. It has only been tested on a OnePlus 5 with LineageOS 22 (Android 15) and MindTheGapps. Google Play Protect may block it on other phones.
 
-## What stays on the phone
+## Default apps
 
-- Phone, Messages, and Contacts
-- Clock, Calculator, and Calendar
-- Camera and Photos
-- Settings and Dek
+Phone, Messages, Contacts, Clock, Calculator, Calendar, Camera, Photos and Settings stay on the phone. Every other app with an icon is hidden, including browsers and the Play Store.
 
-Dek hides every other app that has an icon, including browsers and the Play Store. It also blocks app installs, app removal, new users, and safe mode. You can allow more apps with your PIN.
-
-Dek does not restrict emergency calls, system updates, or factory reset.
+Dek also blocks installing apps, uninstalling apps, adding users and safe mode. It does not restrict emergency calls or system updates.
 
 ## Set up a phone
 
-You need:
+Setup erases the phone. You need Android 10 or later, Wi-Fi and another screen to show the QR code.
 
-- A phone with Android 10 or later that you can erase
-- A second screen to show the QR code
-- Wi-Fi
-
-1. Back up the phone, then remove its Google account in Settings. If you skip this, the phone can ask for the old account after the reset.
+1. Back up the phone and remove its Google account. If you leave the account on, the phone may ask for it after the reset.
 2. Factory reset the phone.
-3. Tap the welcome screen 6 times in the same place.
+3. Tap the welcome screen 6 times in the same spot.
 4. Connect to Wi-Fi and scan this code:
 
-   <img src="docs/qr.png" alt="QR code that installs Dek during phone setup" width="360">
+   <img src="docs/qr.png" alt="Dek setup QR code" width="360">
 
-5. Accept the prompts. Android calls this a work device and says an admin can see your data. That is Android's standard text for a managed phone.
+5. Accept the prompts. Android describes this as setting up a work device.
 
-   If you see "App blocked to protect your device", Google Play Protect has blocked Dek on that phone. Stop here and factory reset the phone to use it normally.
+   If you see "App blocked to protect your device", you can't use Dek on that phone. Factory reset it to set it up normally.
 
-6. Open **Dek** and tap **Set PIN**. Choose 4 to 8 digits. The restrictions start when you save the PIN, so do this before you hand over the phone.
+6. Open Dek and set a PIN of 4 to 8 digits. Until you do, only the browser is hidden.
 
-The Play Store and the browser are now gone from the app list.
+The Play Store should now be gone from the app list.
 
-> [!IMPORTANT]
-> There is no way to recover a forgotten PIN. You must factory reset the phone, which erases it.
+If you forget the PIN, you have to factory reset the phone.
 
-## Change the rules
+## Change the allowed apps
 
-Open **Dek** and tap **Unlock with PIN**.
+Unlock Dek with your PIN and use the switch next to each app.
 
-| To | Do this |
-|---|---|
-| Show or hide an app | Use the switch next to its name. |
-| Install or update apps | Tap **Pause restrictions**. |
-| Return to the original app list | Tap **Go back to Essentials**. |
-| Stop managing the phone | Tap **Release this phone**. |
+To install or update an app, tap **Pause restrictions**. You can use every app for 10 minutes, or until you tap **End pause now** or restart the phone. If you install a new app, turn on its switch to keep it visible.
 
-A pause shows every app and allows installs. It ends after 10 minutes, after a restart, or when you tap **End pause now**. An app you install during a pause is hidden when the pause ends, until you turn on its switch.
+To stop using Dek, tap **Release this phone**.
 
 ## Update Dek
 
-Dek does not update itself. On the phone:
+Tap **Pause restrictions**, then download `dek.apk` from the [latest release](https://github.com/jlyon9/dekphone/releases/latest) on the phone and open it.
 
-1. Start a pause.
-2. Download `dek.apk` from the [latest release](https://github.com/jlyon9/dekphone/releases/latest) and open it.
-3. Tap **End pause now** in Dek.
+## Limitations
 
-## Know the limits
+Dek does not filter texts, or web pages that open inside an allowed app. Your child can still factory reset the phone, which removes Dek. USB debugging is also allowed in this version.
 
-- **Texts are not filtered.** Your child can receive messages and pictures from anyone.
-- **Allowed apps can show web pages.** Dek hides browsers, not web pages inside other apps.
-- **A factory reset removes Dek.** Your child can do this, but it erases the phone.
-- **USB debugging still works.** Someone with a computer can use it to get around some rules.
-- **Family Link is not tested with Dek.** Expect to use one or the other.
+Dek has not been tested with Google Family Link.
 
-## Privacy
+Dek has no internet permission and does not collect data.
 
-Dek has no accounts, ads, or tracking. It does not request internet access, so it cannot send data itself. The PIN is stored on the phone as a salted hash.
+## Build it yourself
 
-## Build your own version
+You need JDK 17, Python 3 and the Android SDK (platform 35 and build tools 35.0.0).
 
-You need JDK 17 and the Android SDK (platform 35 and build tools 35.0.0).
-
-1. Edit the app list and rules in [`essentials.txt`](app/src/main/assets/essentials.txt).
-2. Replace the app ID `io.github.jlyon9.dekphone` in the code, and the `URL` and `ADMIN` values in [`tools/make_qr.py`](tools/make_qr.py), with your own.
-3. Create a signing key, build the app, and make your QR code:
+1. Edit the default apps and restrictions in [`essentials.txt`](app/src/main/assets/essentials.txt).
+2. Replace `io.github.jlyon9.dekphone` with your own app ID, and set `URL` in [`tools/make_qr.py`](tools/make_qr.py) to the address where you will host the APK.
+3. Create a signing key, then build the APK and QR code:
 
    ```bash
    export ANDROID_HOME=<path-to-android-sdk>
+   pip install "qrcode[pil]"
    tools/make_key.sh
    ./gradlew testReleaseUnitTest assembleRelease
-   pip install "qrcode[pil]"
    python3 tools/make_qr.py app/build/outputs/apk/release/app-release.apk
    ```
 
-4. Publish the APK at the address you set in `URL`.
+4. Upload the APK to the address in `URL`.
 
-The key is saved in `~/.config/dekphone`. Back up that folder. Phones that already have your app only accept updates signed with the same key.
+Back up `~/.config/dekphone`, which contains the signing key. You need the same key to update phones that already have your build.
 
 ## License
 
-[GPL-3.0](LICENSE). Dek comes with no warranty.
+[GPL-3.0](LICENSE)
