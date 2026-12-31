@@ -1,0 +1,70 @@
+package io.github.jlyon9.dekphone
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RulesTest {
+    private val minute = 60_000L
+
+    @Test fun shippedPresetIsValid() {
+        val preset = Preset.parse(File("src/main/assets/essentials.txt").readText())
+        assertEquals(Preset.KINDS, preset.kinds)
+        assertTrue("com.android.vending" in preset.hide)
+        assertTrue(preset.rules.containsAll(Preset.PAUSABLE))
+        assertFalse("usb-debugging" in preset.rules)
+    }
+
+    @Test fun presetReadsPackagesAndIgnoresComments() {
+        val preset = Preset.parse("# note\n allow  org.example.maps # why\n\nblock safe-mode")
+        assertEquals(setOf("org.example.maps"), preset.packages)
+        assertEquals(setOf("safe-mode"), preset.rules)
+    }
+
+    @Test fun presetRejectsMistakes() {
+        for (bad in listOf("allow mesages", "block factory-reset", "hide", "allow a.b c.d", "hide camera")) {
+            assertThrows(bad, IllegalArgumentException::class.java) { Preset.parse(bad) }
+        }
+    }
+
+    @Test fun pauseEndsAfterTenMinutes() {
+        val pause = Pause(endsAt = 1000 + Pause.MAX_MS, boot = 3)
+        assertEquals(10 * minute, pause.remaining(1000, 3))
+        assertEquals(1, pause.remaining(999 + Pause.MAX_MS, 3))
+        assertEquals(0, pause.remaining(1000 + Pause.MAX_MS, 3))
+    }
+
+    @Test fun restartEndsPause() = assertEquals(0, Pause(Pause.MAX_MS, boot = 3).remaining(5, 4))
+
+    @Test fun pauseNeverExceedsTenMinutes() =
+        assertEquals(Pause.MAX_MS, Pause(99 * minute, boot = 1).remaining(0, 1))
+
+    @Test fun waitsGrowAndStopAtFifteenMinutes() {
+        assertEquals(
+            listOf(0L, 0, 0, 0, 0, 30_000, minute, 2 * minute, 4 * minute, 8 * minute, 15 * minute, 15 * minute),
+            (0..11).map(Lockout::delay),
+        )
+        assertEquals(15 * minute, Lockout.delay(1000))
+    }
+
+    @Test fun restartDoesNotShortenTheWait() {
+        assertEquals(20_000, Lockout.remaining(5, failedAt = 100_000, failedBoot = 1, now = 110_000, boot = 1))
+        assertEquals(25_000, Lockout.remaining(5, failedAt = 100_000, failedBoot = 1, now = 5_000, boot = 2))
+    }
+
+    @Test fun pinHash() {
+        val stored = PinHash.create("123456")
+        assertFalse("123456" in stored)
+        assertTrue(PinHash.matches("123456", stored))
+        assertFalse(PinHash.matches("123457", stored))
+        assertFalse(stored == PinHash.create("123456"))
+    }
+
+    @Test fun pinFormat() {
+        listOf("1234", "123456", "12345678").forEach { assertTrue(it, PinStore.isValid(it)) }
+        listOf("", "123", "123a", "123456789").forEach { assertFalse(it, PinStore.isValid(it)) }
+    }
+}

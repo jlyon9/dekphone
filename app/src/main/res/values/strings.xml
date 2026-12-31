@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every word the app shows. -->
+<resources>
+    <string name="app_name">Dek</string>
+
+    <!-- First screen after phone setup -->
+    <string name="setup_title">Set a parent PIN</string>
+    <string name="setup_about">You must set a PIN before any app restrictions are applied</string>
+    <string name="set_pin">Set PIN</string>
+    <string name="release_early">Release without setting up</string>
+
+    <!-- Main screen -->
+    <string name="title_on">Dek is on</string>
+    <string name="title_paused">Dek is paused</string>
+    <string name="pause_left">Restrictions return in %1$d:%2$02d</string>
+    <string name="end_pause">End pause now</string>
+    <string name="allowed_apps">Allowed apps: Phone, Settings, %1$s</string>
+    <string name="unlock">Unlock with PIN</string>
+
+    <!-- Main screen, unlocked -->
+    <string name="pause">Pause restrictions</string>
+    <string name="pause_about">Temporarily allows access to all apps on this device</string>
+    <string name="apps">Apps</string>
+    <string name="still_hidden">%1$s\n(still hidden)</string>
+    <string name="still_visible">%1$s\n(still visible)</string>
+    <string name="settings">Parent settings</string>
+    <string name="reset">Go back to Essentials</string>
+    <string name="change_pin">Change PIN</string>
+    <string name="release">Release this phone</string>
+
+    <!-- Dialogs -->
+    <string name="pin_title">Parent PIN</string>
+    <string name="pin">PIN</string>
+    <string name="unlock_short">Unlock</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="ok">OK</string>
+    <string name="new_pin">New PIN, 4 to 8 digits</string>
+    <string name="new_pin_again">Same PIN again</string>
+    <string name="new_pin_warning">CAUTION! If you forget this PIN, you can only remove restrictions via a factory reset.</string>
+    <string name="pin_length">The PIN must be 4 to 8 digits.</string>
+    <string name="pin_mismatch">The two PINs don\'t match.</string>
+    <string name="pin_wrong">Wrong PIN.</string>
+    <string name="pin_wait">Too many wrong PINs. Try again in %1$d seconds.</string>
+    <string name="reset_question">Go back to the original list of allowed apps?</string>
+    <string name="reset_yes">Go back</string>
+    <string name="release_question">Permanently remove all restrictions? Dek cannot manage apps on this phone again without a factory reset.</string>
+    <string name="release_yes">Release</string>
+
+    <!-- Other -->
+    <string name="working">Working…</string>
+    <string name="not_managed">Dek is not managing this phone.</string>
+    <string name="could_not_change">Could not change: %1$s</string>
+</resources>

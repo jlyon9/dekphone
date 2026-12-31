@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The logo. The same in light and dark. -->
+    <color name="teal">#1A6B5C</color>
+    <color name="cream">#F7F4ED</color>
+
+    <!-- The app's screens. values-night has the dark versions. -->
+    <color name="page">#F7F4ED</color>
+    <color name="ink">#4A3420</color>
+    <color name="muted">#6B5A48</color>
+    <color name="accent">#1A6B5C</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="quiet">#E2EDE9</color>
+</resources>
