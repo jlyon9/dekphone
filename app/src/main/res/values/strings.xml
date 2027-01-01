@@ -22,12 +22,19 @@
     <string name="apps">Apps</string>
     <string name="still_hidden">%1$s\n(still hidden)</string>
     <string name="still_visible">%1$s\n(still visible)</string>
+    <string name="no_limit">No limit</string>
+    <string name="limit_short">%1$d min</string>
+    <string name="usage_needed">Apps with a daily limit stay closed until you turn on usage access for Dek.</string>
+    <string name="usage_turn_on">Turn on</string>
     <string name="settings">Parent settings</string>
+    <string name="lock_message">Lock screen message</string>
     <string name="reset">Go back to Essentials</string>
     <string name="change_pin">Change PIN</string>
     <string name="release">Release this phone</string>
 
     <string name="version">Version %1$s</string>
+    <string name="development">Development versions</string>
+    <string name="development_about">Dek updates itself to new versions that may not be tested. If you turn this off, Dek stays on this version until a newer stable version is out.</string>
     <string name="check_updates">Check for updates</string>
     <string name="up_to_date">Dek is up to date</string>
     <string name="update_available">Version %1$s is available</string>
@@ -55,6 +62,17 @@
     <string name="release_yes">Release</string>
     <string name="network_question">Dek needs internet access to check for updates. On the next screen, tap \"Wi-Fi data usage\", then turn on \"Allow network access\".</string>
     <string name="network_yes">Open settings</string>
+
+    <string name="limit_about">Daily limit</string>
+    <string name="limit_long">%1$d minutes a day</string>
+    <string name="limit_help">When the time is up, the app closes until midnight.</string>
+    <string name="usage_question">Dek needs usage access to count app time. On the next screen, turn on \"Permit usage access\" for Dek.</string>
+    <string name="lock_message_hint">Message</string>
+    <string name="lock_message_example">If found, call 555-0100</string>
+
+    <!-- Shown by Android -->
+    <string name="channel_pause">Pause</string>
+    <string name="ask_parent">Dek has turned this off. Ask a parent if you need it.</string>
 
     <!-- Other -->
     <string name="working">Working…</string>

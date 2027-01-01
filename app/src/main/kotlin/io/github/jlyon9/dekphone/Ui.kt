@@ -18,8 +18,12 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.ShapeAppearanceModel
+import com.google.android.material.slider.LabelFormatter
+import com.google.android.material.slider.Slider
+import com.google.android.material.slider.TickVisibilityMode
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import androidx.appcompat.R as A
 import com.google.android.material.R as M
 
 /** Builds the Material views that Dek's screens are made of. */
@@ -71,8 +75,14 @@ class Ui(private val context: Context) {
         addView(surface(M.attr.colorSurfaceContainer, shape, row), below(if (i == 0) 12 else 2))
     }
 
-    fun switchRow(label: String, icon: Drawable, on: Boolean, change: (Boolean) -> Unit) =
-        MaterialSwitch(context).apply {
+    /** An app's name and its switch. [extra] goes between them. */
+    fun switchRow(label: String, icon: Drawable, on: Boolean, extra: View?, change: (Boolean) -> Unit): View {
+        val switch = MaterialSwitch(context).apply {
+            contentDescription = label
+            isChecked = on
+            setOnCheckedChangeListener { _, checked -> change(checked) }
+        }
+        val name = TextView(context).apply {
             text = label
             setTextAppearance(resolve(M.attr.textAppearanceBodyLarge))
             setTextColor(color(M.attr.colorOnSurface))
@@ -80,9 +90,77 @@ class Ui(private val context: Context) {
             setCompoundDrawablesRelative(icon, null, null, null)
             compoundDrawablePadding = dp(16)
             asRow()
-            isChecked = on
-            setOnCheckedChangeListener { _, checked -> change(checked) }
+            setPadding(dp(20), dp(10), dp(8), dp(10))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO // The switch has the same name.
+            setOnClickListener { switch.toggle() }
         }
+        return LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, dp(20), 0)
+            addView(name, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            extra?.let { addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(12) }) }
+            addView(switch)
+        }
+    }
+
+    fun ViewGroup.settingSwitch(label: Int, on: Boolean, top: Int, change: (Boolean) -> Unit) =
+        MaterialSwitch(context).also {
+            it.setText(label)
+            it.setTextAppearance(resolve(M.attr.textAppearanceBodyLarge))
+            it.setTextColor(color(M.attr.colorOnSurface))
+            it.isChecked = on
+            it.setOnCheckedChangeListener { _, checked -> change(checked) }
+            addView(it, below(top))
+        }
+
+    /** A small button that shows an app's daily limit. */
+    fun limitButton(app: String, minutes: Int, action: () -> Unit): View {
+        val style = if (minutes > 0) M.attr.materialButtonTonalStyle else A.attr.borderlessButtonStyle
+        return MaterialButton(context, null, style).apply {
+            text = if (minutes > 0) context.getString(R.string.limit_short, minutes) else context.getString(R.string.no_limit)
+            contentDescription = "$app, ${context.getString(R.string.limit_about)}, $text"
+            if (minutes == 0) setTextColor(color(M.attr.colorOnSurfaceVariant))
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(12), 0, dp(12), 0)
+            setOnClickListener { action() }
+        }
+    }
+
+    /** A large number with a slider under it. Returns the slider. */
+    fun ViewGroup.minutesSlider(minutes: Int): Slider {
+        val number = text("", M.attr.textAppearanceHeadlineMediumEmphasized, A.attr.colorPrimary, top = 8)
+        number.gravity = Gravity.CENTER
+        val words = { value: Int ->
+            if (value == 0) context.getString(R.string.no_limit) else context.getString(R.string.limit_long, value)
+        }
+        return Slider(context).also {
+            it.valueTo = MAX_LIMIT
+            it.stepSize = 5f
+            it.tickVisibilityMode = TickVisibilityMode.TICK_VISIBILITY_HIDDEN
+            it.labelBehavior = LabelFormatter.LABEL_GONE
+            it.contentDescription = context.getString(R.string.limit_about)
+            it.setLabelFormatter { value -> words(value.toInt()) }
+            it.addOnChangeListener { _, value, _ -> number.text = words(value.toInt()) }
+            it.value = minutes.toFloat()
+            number.text = words(minutes)
+            addView(it, below(16))
+            text(context.getString(R.string.limit_help), M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant, top = 8)
+                .gravity = Gravity.CENTER
+        }
+    }
+
+    fun ViewGroup.messageField(label: Int, example: Int, words: String): TextInputEditText {
+        val layout = TextInputLayout(context, null, M.attr.textInputOutlinedStyle)
+        layout.hint = context.getString(label)
+        layout.placeholderText = context.getString(example)
+        val field = TextInputEditText(layout.context)
+        field.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        field.setText(words)
+        layout.addView(field)
+        addView(layout, below(12))
+        return field
+    }
 
     fun actionRow(label: Int, color: Int = M.attr.colorOnSurface, action: () -> Unit) =
         TextView(context).apply {
@@ -125,4 +203,8 @@ class Ui(private val context: Context) {
         LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
 
     private fun resolve(attr: Int) = TypedValue().also { context.theme.resolveAttribute(attr, it, true) }.resourceId
+
+    private companion object {
+        const val MAX_LIMIT = 180f
+    }
 }

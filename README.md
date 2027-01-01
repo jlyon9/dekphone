@@ -33,7 +33,7 @@ Dek only allows the following apps by default:
 
 After setting a PIN, you can configure Dek to allow or deny any app except Phone and Settings.
 
-Dek also blocks installing apps, uninstalling apps, adding users and safe mode. From version 0.2.2, it also blocks USB debugging. It does not restrict emergency calls or system updates.
+Dek also blocks installing apps, uninstalling apps, adding users and safe mode. From version 0.2.2, it also blocks USB debugging. From version 0.3.0, it also blocks sharing the phone's internet connection (hotspot) and changing the date and time. It does not restrict emergency calls or system updates.
 
 From version 0.2.2, Dek keeps the built-in emergency apps it recognizes, but it may hide a phone maker's own SOS app. If the phone has one, check that it is allowed after you set a PIN.
 
@@ -64,11 +64,33 @@ Unlock Dek with your PIN and use the switch next to each app.
 
 To install or update an app, tap **Pause restrictions**. You can use every app for 10 minutes, or until you tap **End pause now** or restart the phone. If you install a new app, turn on its switch to keep it visible.
 
+The phone shows a notification during a pause. Tap **End pause now** in it to end the pause early.
+
+Apps only update during a pause. Pause restrictions about once a month and update them in the Play Store.
+
 To stop using Dek, tap **Release this phone**.
+
+## Set a daily limit
+
+From version 0.3.0, you can limit how long an app can be used each day.
+
+1. Unlock Dek with your PIN and tap **No limit** next to an app.
+2. Move the slider to the number of minutes and tap **Save**.
+3. The first time, Dek asks for usage access, which it needs to count app time. Tap **Open settings** and turn on **Permit usage access** for Dek.
+
+   If Android 15 or later blocks that switch, open Dek's app info in Android Settings, tap the menu in the top corner, then tap **Allow restricted settings**.
+
+When the time is up, the app closes until midnight. If you turn off usage access, apps with a limit stay closed.
+
+## Add a lock screen message
+
+Unlock Dek with your PIN, tap **Lock screen message** and enter a message, such as "If found, call 555-0100". Anyone who picks up the phone can read it.
 
 ## Update Dek
 
 Unlock Dek with your PIN and tap **Check for updates**.
+
+To get new versions before they are fully tested, turn on **Development versions**. Dek then checks GitHub about once a day and updates itself. Android does not allow going back to an older version, so if you turn this off, Dek stays on its current version until a newer stable version is out.
 
 In versions before 0.1.2, tap **Pause restrictions**, then download `dek.apk` from the [latest release](https://github.com/jlyon9/dekphone/releases/latest) on the phone and open it.
 
@@ -78,14 +100,14 @@ Dek does not filter texts, or web pages that open inside an allowed app. Your ch
 
 Dek has not been tested with Google Family Link.
 
-Dek only connects to GitHub, when you check for updates. It does not collect data.
+Dek only connects to GitHub, to check for updates. It counts app time on the phone and does not send it anywhere.
 
 ## Build it yourself
 
 You need JDK 17, Python 3 and the Android SDK (platform 35 and build tools 35.0.0).
 
 1. Edit the default apps and restrictions in [`essentials.txt`](app/src/main/assets/essentials.txt).
-2. Replace `io.github.jlyon9.dekphone` with your own app ID, and set `URL` and `TAG_URL` in [`tools/make_qr.py`](tools/make_qr.py) to the addresses where you will host the APK. Set `REPO` in [`Updater.kt`](app/src/main/kotlin/io/github/jlyon9/dekphone/Updater.kt) to your own repo.
+2. Replace `io.github.jlyon9.dekphone` with your own app ID, and set `URL` and `TAG_URL` in [`tools/make_qr.py`](tools/make_qr.py) to the addresses where you will host the APK. Set `REPO` and `RELEASES` in [`Updater.kt`](app/src/main/kotlin/io/github/jlyon9/dekphone/Updater.kt) to your own repo.
 3. Create a signing key, then build the APK and QR code:
 
    ```bash

@@ -1,5 +1,6 @@
 package io.github.jlyon9.dekphone
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -78,7 +79,12 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (policy.isPauseOverdue) work { policy.enforce() } else load()
+        when {
+            policy.isPauseOverdue -> work { policy.enforce() }
+            // You may have just turned on usage access.
+            policy.isActive -> work { policy.checkLimits() }
+            else -> load()
+        }
         main.post(tick)
     }
 
@@ -135,7 +141,9 @@ class MainActivity : AppCompatActivity() {
         if (on) indicator.animate().alpha(1f).setStartDelay(300)
     }
 
-    private fun work(action: () -> List<String>) = inBackground(action) { result ->
+    private fun work(action: () -> List<String>) = inBackground(action, ::showResult)
+
+    private fun showResult(result: Result<List<String>>) {
         note = result.fold(
             { if (it.isEmpty()) null else getString(R.string.could_not_change, it.joinToString()) },
             { it.toString() },
@@ -215,6 +223,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSettings(apps: List<AppRow>, paused: Boolean) = with(ui) {
+        if (policy.needsUsageAccess) {
+            content.card(M.attr.colorErrorContainer, top = 12) {
+                text(getString(R.string.usage_needed), color = M.attr.colorOnErrorContainer)
+                button(R.string.usage_turn_on) { askForUsageAccess() }
+            }
+        }
         content.section(R.string.apps)
         content.group(apps.map { app ->
             val wrong = !paused && app.hidden == app.allowed
@@ -223,13 +237,15 @@ class MainActivity : AppCompatActivity() {
                 app.hidden -> getString(R.string.still_hidden, app.label)
                 else -> getString(R.string.still_visible, app.label)
             }
-            switchRow(label, app.icon, app.allowed) { on -> work { policy.setAllowed(app.pkg, on) } }
+            val limit = if (app.allowed) limitButton(app.label, app.limit) { askLimit(app) } else null
+            switchRow(label, app.icon, app.allowed, limit) { on -> work { policy.setAllowed(app.pkg, on) } }
         })
         content.section(R.string.settings)
         content.group(listOf(
             actionRow(R.string.reset) {
                 confirm(R.string.reset_question, R.string.reset_yes) { work { policy.resetToEssentials() } }
             },
+            actionRow(R.string.lock_message) { askLockMessage() },
             actionRow(R.string.change_pin) { askNewPin { new -> work { pin.set(new); emptyList() } } },
             actionRow(R.string.release, A.attr.colorError) { confirmRelease() },
         ))
@@ -240,6 +256,12 @@ class MainActivity : AppCompatActivity() {
             button(R.string.check_updates, M.attr.materialButtonTonalStyle, top = if (newVersion == null) 16 else 4) {
                 checkForUpdates()
             }
+            settingSwitch(R.string.development, policy.developmentVersions, top = 16) { on ->
+                newVersion = null
+                updateStatus = null
+                work { policy.developmentVersions = on; emptyList() }
+            }
+            text(getString(R.string.development_about), M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant)
         }
     }
 
@@ -298,6 +320,40 @@ class MainActivity : AppCompatActivity() {
                     typed != second.text.toString() -> message(getString(R.string.pin_mismatch))
                     else -> use(typed)
                 }
+            }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun askLimit(app: AppRow) {
+        val fields = ui.dialogFields()
+        val slider = with(ui) { fields.minutesSlider(app.limit) }
+        dialog = MaterialAlertDialogBuilder(this).setTitle(app.label).setView(fields)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val minutes = slider.value.toInt()
+                inBackground({ policy.setLimit(app.pkg, minutes) }) { result ->
+                    showResult(result)
+                    if (unlocked && policy.needsUsageAccess) askForUsageAccess()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun askForUsageAccess() = confirm(R.string.usage_question, R.string.network_yes) {
+        val settings = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        try {
+            startActivity(Intent(settings).setData(Uri.parse("package:$packageName")))
+        } catch (e: ActivityNotFoundException) {
+            startActivity(settings) // Some phones only have the full list of apps.
+        }
+    }
+
+    private fun askLockMessage() {
+        val fields = ui.dialogFields()
+        val field = with(ui) { fields.messageField(R.string.lock_message_hint, R.string.lock_message_example, policy.lockMessage) }
+        dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.lock_message).setView(fields)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val words = field.text.toString()
+                work { policy.lockMessage = words; emptyList() }
             }
             .setNegativeButton(R.string.cancel, null).show()
     }

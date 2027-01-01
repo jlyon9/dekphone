@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import org.json.JSONArray
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -19,7 +20,8 @@ class Updater(private val context: Context, private val policy: Policy) {
         get() = context.packageManager.getPackageInfo(context.packageName, 0).versionName!!
 
     /** Null if this is the latest version. */
-    fun newerVersion(): String? = latestVersion().takeIf { isNewer(it, currentVersion) }
+    fun newerVersion(): String? =
+        (if (policy.developmentVersions) latestOfAll() else latestStable()).takeIf { isNewer(it, currentVersion) }
 
     /** Never returns. Android closes Dek if the install succeeds, and a failure throws. */
     fun install(version: String): Nothing {
@@ -35,13 +37,24 @@ class Updater(private val context: Context, private val policy: Policy) {
     }
 
     /** Reads the version from the redirect. GitHub leaves out pre-releases. */
-    private fun latestVersion(): String {
+    private fun latestStable(): String {
         val connection = open("$REPO/releases/latest").apply { instanceFollowRedirects = false }
         try {
             // getHeaderField hides connection errors, but responseCode throws them.
             val code = connection.responseCode
             if (code !in 300..399) throw IOException("HTTP $code")
             return versionFrom(connection.getHeaderField("Location"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Includes pre-releases, which are the development versions. */
+    private fun latestOfAll(): String {
+        val connection = open(RELEASES)
+        try {
+            if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
+            return newest(connection.inputStream.bufferedReader().use { it.readText() })
         } finally {
             connection.disconnect()
         }
@@ -89,12 +102,23 @@ class Updater(private val context: Context, private val policy: Policy) {
 
     companion object {
         private const val REPO = "https://github.com/jlyon9/dekphone"
+        private const val RELEASES = "https://api.github.com/repos/jlyon9/dekphone/releases"
         private const val TIMEOUT_MS = 15_000
         private const val INSTALL_WAIT_SECONDS = 60L
 
         fun versionFrom(address: String?): String =
             Regex(".*/releases/tag/v(\\d+(\\.\\d+)*)").matchEntire(address.orEmpty())?.groupValues?.get(1)
                 ?: throw IOException("Unexpected answer from GitHub: $address")
+
+        /** The highest version in GitHub's list of releases. */
+        fun newest(json: String): String {
+            val releases = JSONArray(json)
+            return (0 until releases.length())
+                .mapNotNull { Regex("v(\\d+(\\.\\d+)*)").matchEntire(releases.getJSONObject(it).getString("tag_name")) }
+                .map { it.groupValues[1] }
+                .maxWithOrNull { a, b -> if (isNewer(a, b)) 1 else if (isNewer(b, a)) -1 else 0 }
+                ?: throw IOException("No releases on GitHub")
+        }
 
         fun isNewer(candidate: String, current: String): Boolean {
             val a = candidate.split(".").map(String::toInt)

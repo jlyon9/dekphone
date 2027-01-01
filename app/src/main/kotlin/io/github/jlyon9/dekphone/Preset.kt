@@ -23,10 +23,12 @@ data class Preset(
             "private-space" to UserManager.DISALLOW_ADD_PRIVATE_PROFILE,
             "safe-mode" to UserManager.DISALLOW_SAFE_BOOT,
             "usb-debugging" to UserManager.DISALLOW_DEBUGGING_FEATURES,
+            "hotspot" to UserManager.DISALLOW_CONFIG_TETHERING,
+            "date-time" to UserManager.DISALLOW_CONFIG_DATE_TIME,
         )
 
         /** Lifted during a pause. */
-        val PAUSABLE = setOf("install-apps", "uninstall-apps", "unknown-sources")
+        val PAUSABLE = setOf("install-apps", "uninstall-apps", "unknown-sources", "date-time")
 
         fun parse(text: String): Preset {
             val kinds = mutableSetOf<String>()

@@ -27,5 +27,7 @@ block work-profile
 block private-space
 block safe-mode
 block usb-debugging
+block hotspot
+block date-time    # changing the clock would reset daily limits
 
 # There is no rule for factory reset, because it is the only way out if you forget the PIN.

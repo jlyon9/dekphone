@@ -1,6 +1,7 @@
 package io.github.jlyon9.dekphone
 
 import java.io.File
+import android.app.usage.UsageEvents.Event
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -82,5 +83,22 @@ class RulesTest {
         for (bad in listOf(null, "", "https://github.com/login", "https://github.com/jlyon9/dekphone/releases/tag/v0.1-x")) {
             assertThrows(java.io.IOException::class.java) { Updater.versionFrom(bad) }
         }
+    }
+
+    @Test fun countsTimeOnScreen() {
+        fun on(pkg: String, at: Long, name: String = "A") = Usage.Screen(pkg, name, Event.ACTIVITY_RESUMED, at)
+        fun off(pkg: String, at: Long, name: String = "A") = Usage.Screen(pkg, name, Event.ACTIVITY_PAUSED, at)
+        fun count(vararg events: Usage.Screen) = Usage.timeOnScreen(events.toList(), 100, 1000)
+
+        assertEquals(mapOf("x" to 50L), count(on("x", 200), off("x", 250)))
+        assertEquals("Open at midnight", mapOf("x" to 50L), count(on("x", 20), off("x", 150)))
+        assertEquals("Only yesterday", emptyMap<String, Long>(), count(on("x", 20), off("x", 90)))
+        assertEquals("Still open", mapOf("x" to 300L), count(on("x", 700)))
+        assertEquals("Two screens in one app", mapOf("x" to 100L), count(on("x", 200), off("x", 250), on("x", 250, "B"), off("x", 300, "B")))
+        assertEquals("Screen off", mapOf("x" to 50L), count(on("x", 200), Usage.Screen("android", "", Event.SCREEN_NON_INTERACTIVE, 250)))
+        assertEquals(
+            "Battery removed", mapOf("x" to 50L),
+            count(on("x", 200), on("y", 250), off("y", 250), Usage.Screen("android", "", Event.DEVICE_STARTUP, 900)),
+        )
     }
 }

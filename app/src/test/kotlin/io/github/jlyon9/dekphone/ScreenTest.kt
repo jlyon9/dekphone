@@ -71,10 +71,10 @@ class ScreenTest {
         phone.policy.start(PIN)
         open()
         unlock()
-        views(screen).filterIsInstance<CompoundButton>().first { it.text.startsWith("Game") }.performClick()
+        views(screen).filterIsInstance<CompoundButton>().first { it.contentDescription == "Game" }.performClick()
         settle()
         assertFalse(phone.isHidden(GAME))
-        views(screen).filterIsInstance<CompoundButton>().first { it.text.startsWith("Game") }.performClick()
+        views(screen).filterIsInstance<CompoundButton>().first { it.contentDescription == "Game" }.performClick()
         settle()
         assertTrue(phone.isHidden(GAME))
 
