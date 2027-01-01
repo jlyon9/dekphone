@@ -17,8 +17,6 @@ Dek was written with Claude Code. I designed it and tested it on my own phone. C
   <img src="docs/screenshots/paused.png" alt="Dek during a pause, with the time left and an End pause now button" width="170">
 </p>
 
-These screenshots are from a simulated phone. Your apps and icons will look different.
-
 ## Default apps
 
 Dek only allows the following apps by default:
