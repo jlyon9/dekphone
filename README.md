@@ -11,7 +11,7 @@ Dek was written with Claude Code. I designed it and tested it on my own phone. C
 
 <p>
   <img src="docs/screenshots/locked.png" alt="Dek when locked, with the allowed apps and an Unlock with PIN button" width="170">
-  <img src="docs/screenshots/apps.png" alt="Dek when unlocked, with a switch for each app" width="170">
+  <img src="docs/screenshots/apps.png" alt="Dek when unlocked, with a daily limit and a switch for each app" width="170">
   <img src="docs/screenshots/paused.png" alt="Dek during a pause, with the time left and an End pause now button" width="170">
 </p>
 
