@@ -78,7 +78,7 @@ From version 0.3.0, you can limit how long an app can be used each day.
 2. Move the slider to the number of minutes and tap **Save**.
 3. The first time, Dek asks for usage access, which it needs to count app time. Tap **Open settings** and turn on **Permit usage access** for Dek.
 
-   If Android 15 or later blocks that switch, open Dek's app info in Android Settings, tap the menu in the top corner, then tap **Allow restricted settings**.
+   The switch can be greyed out if you installed or updated Dek from a downloaded file. To unlock it, open Dek's app info in Android Settings, tap the menu in the top corner, then tap **Allow restricted settings**.
 
 When the time is up, the app closes until midnight. If you turn off usage access, apps with a limit stay closed.
 
