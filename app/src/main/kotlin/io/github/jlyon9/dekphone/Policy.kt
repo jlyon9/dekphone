@@ -20,6 +20,10 @@ class AppRow(
     val hidden: Boolean,
     /** Minutes a day, or 0 for no limit. */
     val limit: Int,
+    /** Milliseconds left today, or null if there is no limit or Dek can't count. */
+    val left: Long?,
+    /** Stays open during quiet hours. */
+    val alwaysAllowed: Boolean,
 )
 
 /**
@@ -62,8 +66,23 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
     private val limits: Map<String, Int>
         get() = prefs.getStringSet("limits", emptySet())!!.associate { it.substringBefore('=') to it.substringAfter('=').toInt() }
 
-    /** Apps that Dek has closed until midnight. */
-    private val timeUp: Set<String> get() = prefs.getStringSet("timeUp", emptySet())!!.toSet()
+    /** Apps that are closed by a daily limit or quiet hours. */
+    private val closed: Set<String> get() = prefs.getStringSet("timeUp", emptySet())!!.toSet()
+
+    var quietHours: QuietHours
+        get() = QuietHours(
+            prefs.getBoolean("quiet", false),
+            prefs.getInt("quietStart", QuietHours.START),
+            prefs.getInt("quietEnd", QuietHours.END),
+        )
+        private set(hours) = check(
+            prefs.edit().putBoolean("quiet", hours.on).putInt("quietStart", hours.start).putInt("quietEnd", hours.end).commit()
+        )
+
+    val isQuiet: Boolean get() = isActive && pauseRemaining == 0L && quietHours.isNow(clock())
+
+    private val alwaysAllowed: Set<String>
+        get() = prefs.getStringSet("alwaysAllowed", null)?.toSet() ?: apps.allowedInQuietHours()
 
     val needsUsageAccess: Boolean get() = isActive && limits.isNotEmpty() && !usage.hasAccess
 
@@ -109,8 +128,18 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
         checkLimits()
     }
 
+    fun setQuietHours(hours: QuietHours): List<String> = locked {
+        quietHours = hours
+        checkLimits()
+    }
+
+    fun setAlwaysAllowed(packages: Set<String>): List<String> = locked {
+        save("alwaysAllowed", packages)
+        checkLimits()
+    }
+
     /**
-     * Closes apps that have used up their time and sets an alarm for the next one that could.
+     * Closes apps for daily limits and quiet hours, and sets an alarm for the next time that could change.
      *
      * Without usage access, every app with a limit stays closed. Otherwise, turning it off would remove the limits.
      */
@@ -118,14 +147,23 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
         if (!isActive || pauseRemaining > 0) return@locked emptyList()
         alarms.cancel(alarmIntent(LIMITS, EnforceReceiver.CHECK_LIMITS))
         val limits = limits.filterKeys { it in allowed && apps.info(it) != null }
-        if (limits.isEmpty()) return@locked reopen(timeUp)
+        val quiet = quietHours
+        if (limits.isEmpty() && !quiet.on) return@locked reopen(closed)
         val now = clock()
-        val used = if (usage.hasAccess) usage.today(now) else null
-        val left = limits.mapValues { (pkg, minutes) -> if (used == null) 0 else minutes * MINUTE_MS - (used[pkg] ?: 0) }
+        val left = timeLeft(limits, now) ?: limits.mapValues { 0L }
         val over = left.filterValues { it <= 0 }.keys
         val next = (left.values.filter { it > 0 } + Usage.untilMidnight(now)).min()
-        setLimitAlarm(SystemClock.elapsedRealtime() + next.coerceAtLeast(MIN_CHECK_MS))
-        reopen(timeUp - over) + close(over)
+        val change = if (quiet.on) quiet.untilChange(now) else Long.MAX_VALUE
+        setLimitAlarm(SystemClock.elapsedRealtime() + minOf(next, change).coerceAtLeast(MIN_CHECK_MS), wake = change <= next)
+        val close = if (quiet.isNow(now)) over + ((switchable() intersect allowed) - alwaysAllowed) else over
+        reopen(closed - close) + close(close)
+    }
+
+    /** Null without usage access. */
+    private fun timeLeft(limits: Map<String, Int>, now: Long): Map<String, Long>? {
+        if (limits.isEmpty() || !usage.hasAccess) return null
+        val used = usage.today(now)
+        return limits.mapValues { (pkg, minutes) -> minutes * MINUTE_MS - (used[pkg] ?: 0) }
     }
 
     fun startPause(): List<String> = locked {
@@ -136,7 +174,7 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
         setAlarm(ends)
         Preset.PAUSABLE.forEach { setRule(it, false) }
         showPause()
-        unhide(touched) + reopen(timeUp)
+        unhide(touched) + reopen(closed)
     }
 
     fun endPause(): List<String> = locked {
@@ -167,7 +205,7 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
     /** Stays device owner if an app can't be unhidden, because only the device owner can unhide it. */
     fun release(): List<String> = locked {
         check(isOwner) { "Not device owner" }
-        val stuck = unhide(touched) + reopen(timeUp)
+        val stuck = unhide(touched) + reopen(closed)
         if (stuck.isNotEmpty()) return@locked stuck
         Preset.RULES.keys.forEach { setRule(it, false) }
         clearPause()
@@ -185,11 +223,13 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
     fun rows(): List<AppRow> = locked {
         val allowed = allowed
         val limits = limits
+        val left = timeLeft(limits, clock())
+        val alwaysAllowed = alwaysAllowed
         switchable().mapNotNull { pkg ->
             val info = apps.info(pkg) ?: return@mapNotNull null
             val label = info.loadLabel(context.packageManager).toString()
             val icon = info.loadIcon(context.packageManager)
-            AppRow(pkg, label, icon, pkg in allowed, dpm.isApplicationHidden(admin, pkg), limits[pkg] ?: 0)
+            AppRow(pkg, label, icon, pkg in allowed, dpm.isApplicationHidden(admin, pkg), limits[pkg] ?: 0, left?.get(pkg), pkg in alwaysAllowed)
         }.sortedWith(compareByDescending<AppRow> { it.allowed }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.label })
     }
 
@@ -221,7 +261,7 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
 
     private fun close(packages: Set<String>): List<String> {
         if (packages.isEmpty()) return emptyList()
-        save("timeUp", timeUp + packages)
+        save("timeUp", closed + packages)
         return dpm.setPackagesSuspended(admin, packages.toTypedArray(), true).toList()
     }
 
@@ -229,7 +269,7 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
         if (packages.isEmpty()) return emptyList()
         val installed = packages.filter { apps.info(it) != null }
         val stuck = dpm.setPackagesSuspended(admin, installed.toTypedArray(), false).toSet()
-        save("timeUp", timeUp - packages + stuck)
+        save("timeUp", closed - packages + stuck)
         return stuck.toList()
     }
 
@@ -268,11 +308,15 @@ class Policy(context: Context, private val clock: () -> Long = System::currentTi
         }
     }
 
-    /** Waits while the screen is off, because nobody is using an app then. */
-    private fun setLimitAlarm(at: Long) {
+    /** A limit can wait while the screen is off. Quiet hours can't, because closed apps don't show notifications. */
+    private fun setLimitAlarm(at: Long, wake: Boolean) {
         val intent = alarmIntent(LIMITS, EnforceReceiver.CHECK_LIMITS)
-        if (canBeExact) alarms.setExact(AlarmManager.ELAPSED_REALTIME, at, intent)
-        else alarms.set(AlarmManager.ELAPSED_REALTIME, at, intent)
+        when {
+            wake && canBeExact -> alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, intent)
+            wake -> alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, intent)
+            canBeExact -> alarms.setExact(AlarmManager.ELAPSED_REALTIME, at, intent)
+            else -> alarms.set(AlarmManager.ELAPSED_REALTIME, at, intent)
+        }
     }
 
     private val canBeExact: Boolean

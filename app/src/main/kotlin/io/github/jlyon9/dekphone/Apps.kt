@@ -50,6 +50,9 @@ class Apps(private val context: Context) {
     fun allowedBy(preset: Preset): Set<String> =
         preset.kinds.flatMap(::ofKind).toSet() - browsers() + preset.packages - preset.hide
 
+    /** Until a parent chooses. Alarms come from the clock app. */
+    fun allowedInQuietHours(): Set<String> = ofKind("clock") + ofKind("contacts")
+
     fun info(pkg: String): ApplicationInfo? = try {
         pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)
     } catch (e: PackageManager.NameNotFoundException) {

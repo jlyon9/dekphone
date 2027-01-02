@@ -7,6 +7,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class RulesTest {
     private val minute = 60_000L
@@ -100,5 +102,25 @@ class RulesTest {
             "Battery removed", mapOf("x" to 50L),
             count(on("x", 200), on("y", 250), off("y", 250), Usage.Screen("android", "", Event.DEVICE_STARTUP, 900)),
         )
+    }
+
+    @Test fun quietHoursRunOvernight() {
+        fun at(hour: Int, minute: Int) =
+            LocalDate.of(2026, 1, 15).atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val night = QuietHours(true, 21 * 60, 6 * 60)
+        assertFalse(night.isNow(at(20, 59)))
+        assertTrue(night.isNow(at(21, 0)))
+        assertTrue(night.isNow(at(0, 0)))
+        assertTrue(night.isNow(at(5, 59)))
+        assertFalse(night.isNow(at(6, 0)))
+        assertFalse(night.copy(on = false).isNow(at(23, 0)))
+        assertEquals(60 * 60_000L, night.untilChange(at(20, 0)))
+        assertEquals(7 * 60 * 60_000L, night.untilChange(at(23, 0)))
+        assertEquals(15 * 60 * 60_000L, night.untilChange(at(6, 0)))
+
+        val school = QuietHours(true, 8 * 60, 15 * 60)
+        assertTrue(school.isNow(at(8, 0)))
+        assertFalse(school.isNow(at(15, 0)))
+        assertFalse("Same start and end", QuietHours(true, 480, 480).isNow(at(8, 0)))
     }
 }

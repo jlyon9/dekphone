@@ -15,6 +15,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlarmManager
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 class PolicyTest {
@@ -147,6 +149,73 @@ class PolicyTest {
         assertTrue(phone.isClosed(CALCULATOR))
         phone.allowUsageAccess(true)
         phone.policy.checkLimits()
+        assertFalse(phone.isClosed(CALCULATOR))
+    }
+
+    @Test @Config(sdk = [29, 35]) fun countsTheTimeLeft() {
+        val phone = FakePhone()
+        fun left(pkg: String) = phone.policy.rows().single { it.pkg == pkg }.left
+        phone.allowUsageAccess(true)
+        phone.policy.start(PIN)
+        phone.policy.setLimit(CALCULATOR, 30)
+        assertEquals(30 * 60_000L, left(CALCULATOR))
+        phone.use(CALCULATOR, minutes = 20)
+        assertEquals(10 * 60_000L, left(CALCULATOR))
+        assertEquals(null, left(GAME))
+        phone.allowUsageAccess(false)
+        assertEquals(null, left(CALCULATOR))
+    }
+
+    /** The simulated phone starts at noon. */
+    @Test @Config(sdk = [29, 31, 35]) fun quietHoursCloseApps() {
+        val phone = FakePhone()
+        val noon = QuietHours(true, 11 * 60, 13 * 60)
+        phone.policy.start(PIN)
+        phone.policy.setAllowed(GAME, true)
+        phone.policy.setQuietHours(noon)
+        assertTrue(phone.policy.isQuiet)
+        assertTrue(phone.isClosed(GAME))
+        assertTrue(phone.isClosed(CALCULATOR))
+
+        phone.policy.setAlwaysAllowed(setOf(CALCULATOR))
+        assertFalse(phone.isClosed(CALCULATOR))
+        assertTrue(phone.isClosed(GAME))
+
+        phone.policy.startPause()
+        assertFalse(phone.isClosed(GAME))
+        phone.policy.endPause()
+        assertTrue(phone.isClosed(GAME))
+
+        phone.policy.setQuietHours(noon.copy(on = false))
+        assertFalse(phone.isClosed(GAME))
+    }
+
+    @Test @Config(sdk = [29, 31, 35]) fun quietHoursStartAndEndOnTime() {
+        val phone = FakePhone()
+        val alarms = shadowOf(phone.context.getSystemService(AlarmManager::class.java))
+        phone.policy.start(PIN)
+        phone.policy.setQuietHours(QuietHours(true, 13 * 60, 14 * 60))
+        assertFalse(phone.isClosed(CALCULATOR))
+        repeat(2) { i ->
+            val alarm = alarms.scheduledAlarms.single()
+            assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarm.type)
+            ShadowSystemClock.advanceBy(Duration.ofMillis(alarm.triggerAtMs - SystemClock.elapsedRealtime()))
+            phone.policy.checkLimits()
+            assertEquals(i == 0, phone.isClosed(CALCULATOR))
+        }
+    }
+
+    @Test @Config(sdk = [29, 35]) fun limitsStillApplyInQuietHours() {
+        val phone = FakePhone()
+        phone.allowUsageAccess(true)
+        phone.policy.start(PIN)
+        phone.policy.setQuietHours(QuietHours(true, 11 * 60, 13 * 60))
+        phone.policy.setAlwaysAllowed(setOf(CALCULATOR))
+        phone.policy.setLimit(CALCULATOR, 5)
+        phone.use(CALCULATOR, minutes = 5)
+        phone.policy.checkLimits()
+        assertTrue(phone.isClosed(CALCULATOR))
+        phone.policy.release()
         assertFalse(phone.isClosed(CALCULATOR))
     }
 

@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -23,8 +24,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.loadingindicator.LoadingIndicator
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import androidx.appcompat.R as A
 import com.google.android.material.R as M
+import java.util.Calendar
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
@@ -47,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private var newVersion: String? = null
     private var countdown: TextView? = null
     private var dialog: AlertDialog? = null
+    private var timePicker: MaterialTimePicker? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -54,6 +59,17 @@ class MainActivity : AppCompatActivity() {
             countdown?.text = pauseText(left)
             if (countdown != null && left == 0L && !busy) work { policy.enforce() }
             main.postDelayed(this, 1000)
+        }
+    }
+
+    /** Keeps the time left current while the screen stays open. */
+    private val refresh = object : Runnable {
+        override fun run() {
+            if (!unlocked && !busy && (policy.quietHours.on || lastApps.any { it.left != null })) {
+                scrollTo = scroller.scrollY
+                load()
+            }
+            main.postDelayed(this, REFRESH_MS)
         }
     }
 
@@ -86,6 +102,7 @@ class MainActivity : AppCompatActivity() {
             else -> load()
         }
         main.post(tick)
+        main.postDelayed(refresh, REFRESH_MS)
     }
 
     /** Locks here, because Android can call onStop a second or more after you leave. */
@@ -98,8 +115,11 @@ class MainActivity : AppCompatActivity() {
         newVersion = null
         // Leaves nothing on screen that the next person could use without the PIN.
         dialog?.dismiss()
+        timePicker?.dismissAllowingStateLoss()
+        timePicker = null
         show(lastApps)
         main.removeCallbacks(tick)
+        main.removeCallbacks(refresh)
     }
 
     override fun onDestroy() {
@@ -204,8 +224,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun showManaged(apps: List<AppRow>, top: Int) = with(ui) {
         val left = policy.pauseRemaining
+        val quiet = policy.isQuiet
         content.card(M.attr.colorPrimaryContainer, top) {
-            title(if (left > 0) R.string.title_paused else R.string.title_on)
+            title(if (left > 0) R.string.title_paused else if (quiet) R.string.quiet else R.string.title_on)
+            if (quiet) text(getString(R.string.quiet_until, clockTime(policy.quietHours.end)), M.attr.textAppearanceTitleMedium, top = 8)
             if (left > 0) {
                 countdown = text(pauseText(left), M.attr.textAppearanceTitleMedium, top = 8)
                 button(R.string.end_pause, top = 24) { work { policy.endPause() } }
@@ -214,12 +236,39 @@ class MainActivity : AppCompatActivity() {
                 text(getString(R.string.pause_about), M.attr.textAppearanceBodyMedium, top = 4).gravity = Gravity.CENTER
             }
             if (!unlocked) {
-                text(getString(R.string.allowed_apps, apps.filter { it.allowed }.joinToString { it.label }), top = 8)
+                val open = apps.filter { it.allowed && (!quiet || it.alwaysAllowed) }
+                text(getString(R.string.allowed_apps, open.joinToString { it.label }), top = 8)
                 val style = if (left > 0) M.attr.materialButtonOutlinedStyle else M.attr.materialButtonStyle
                 button(R.string.unlock, style, top = if (left > 0) 8 else 24) { askPin() }
             }
         }
-        if (unlocked) showSettings(apps, left > 0)
+        if (unlocked) showSettings(apps, left > 0) else if (left == 0L && !quiet) showTimeLeft(apps.filter { it.allowed && it.limit > 0 })
+    }
+
+    private fun showTimeLeft(apps: List<AppRow>) = with(ui) {
+        if (apps.isEmpty()) return@with
+        content.card(M.attr.colorSurfaceContainer, top = 12) {
+            text(getString(R.string.time_left), M.attr.textAppearanceTitleMedium)
+            if (policy.needsUsageAccess) {
+                text(getString(R.string.time_unknown), top = 12)
+            } else {
+                text(getString(R.string.time_resets), M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant)
+                apps.forEach { app -> app.left?.let { timeRow(app.label, timeText(it), timeColor(it, app.limit)) } }
+            }
+        }
+    }
+
+    /** Green if the app is unused today, red if its time is nearly up, otherwise grey. */
+    internal fun timeColor(left: Long, limit: Int) = when {
+        left >= limit * MINUTE_MS -> A.attr.colorPrimary
+        left < LOW_MS -> A.attr.colorError
+        else -> M.attr.colorOnSurfaceVariant
+    }
+
+    internal fun timeText(left: Long) = when {
+        left <= 0 -> getString(R.string.time_up)
+        left < MINUTE_MS -> getString(R.string.time_under_minute)
+        else -> getString(R.string.limit_short, left / MINUTE_MS)
     }
 
     private fun showSettings(apps: List<AppRow>, paused: Boolean) = with(ui) {
@@ -240,6 +289,7 @@ class MainActivity : AppCompatActivity() {
             val limit = if (app.allowed) limitButton(app.label, app.limit) { askLimit(app) } else null
             switchRow(label, app.icon, app.allowed, limit) { on -> work { policy.setAllowed(app.pkg, on) } }
         })
+        showQuietHours(apps.filter { it.allowed })
         content.section(R.string.settings)
         content.group(listOf(
             actionRow(R.string.reset) {
@@ -263,6 +313,50 @@ class MainActivity : AppCompatActivity() {
             }
             text(getString(R.string.development_about), M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant)
         }
+    }
+
+    private fun showQuietHours(apps: List<AppRow>) = with(ui) {
+        val hours = policy.quietHours
+        val rows = mutableListOf(
+            toggleRow(R.string.quiet_use, R.string.quiet_about, hours.on) { on -> work { policy.setQuietHours(hours.copy(on = on)) } }
+        )
+        if (hours.on) {
+            rows += valueRow(R.string.quiet_start, clockTime(hours.start)) {
+                askTime(R.string.quiet_start, hours.start) { work { policy.setQuietHours(hours.copy(start = it)) } }
+            }
+            rows += valueRow(R.string.quiet_end, clockTime(hours.end)) {
+                askTime(R.string.quiet_end, hours.end) { work { policy.setQuietHours(hours.copy(end = it)) } }
+            }
+            val open = apps.filter { it.alwaysAllowed }.joinToString("") { ", " + it.label }
+            rows += valueRow(R.string.always_allowed, getString(R.string.phone_settings) + open) { askAlwaysAllowed(apps) }
+        }
+        content.section(R.string.quiet)
+        content.group(rows)
+    }
+
+    private fun clockTime(minute: Int): String {
+        val time = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, minute / 60); set(Calendar.MINUTE, minute % 60) }
+        return DateFormat.getTimeFormat(this).format(time.time)
+    }
+
+    private fun askTime(label: Int, minute: Int, use: (Int) -> Unit) {
+        val format = if (DateFormat.is24HourFormat(this)) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H
+        val picker = MaterialTimePicker.Builder().setTitleText(label).setTimeFormat(format)
+            .setHour(minute / 60).setMinute(minute % 60).setPositiveButtonText(R.string.save).build()
+        picker.addOnPositiveButtonClickListener { use(picker.hour * 60 + picker.minute) }
+        timePicker = picker
+        picker.show(supportFragmentManager, null)
+    }
+
+    private fun askAlwaysAllowed(apps: List<AppRow>) {
+        val on = BooleanArray(apps.size) { apps[it].alwaysAllowed }
+        dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.always_allowed)
+            .setMultiChoiceItems(apps.map { it.label }.toTypedArray(), on) { _, i, checked -> on[i] = checked }
+            .setPositiveButton(R.string.save) { _, _ ->
+                val chosen = apps.filterIndexed { i, _ -> on[i] }.map { it.pkg }.toSet()
+                work { policy.setAlwaysAllowed(chosen) }
+            }
+            .setNegativeButton(R.string.cancel, null).show()
     }
 
     private fun ViewGroup.title(words: Int) = with(ui) {
@@ -366,5 +460,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun message(words: String) {
         dialog = MaterialAlertDialogBuilder(this).setMessage(words).setPositiveButton(R.string.ok, null).show()
+    }
+
+    private companion object {
+        const val MINUTE_MS = 60_000L
+        const val LOW_MS = 5 * MINUTE_MS
+        const val REFRESH_MS = 60_000L
     }
 }

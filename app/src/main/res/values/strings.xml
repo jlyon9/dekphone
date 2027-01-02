@@ -15,6 +15,13 @@
     <string name="end_pause">End pause now</string>
     <string name="allowed_apps">Allowed apps: Phone, Settings, %1$s</string>
     <string name="unlock">Unlock with PIN</string>
+    <string name="time_left">Time left today</string>
+    <string name="time_under_minute">Less than 1 min</string>
+    <string name="time_up">Time\'s up</string>
+    <string name="time_resets">Usage resets at midnight</string>
+    <string name="time_unknown">Ask a parent to turn on usage access</string>
+
+    <string name="quiet_until">Until %1$s</string>
 
     <!-- Main screen, unlocked -->
     <string name="pause">Pause restrictions</string>
@@ -26,6 +33,13 @@
     <string name="limit_short">%1$d min</string>
     <string name="usage_needed">Apps with a daily limit stay closed until you turn on usage access for Dek.</string>
     <string name="usage_turn_on">Turn on</string>
+    <string name="quiet">Quiet hours</string>
+    <string name="quiet_use">Use quiet hours</string>
+    <string name="quiet_about">Limit app use overnight</string>
+    <string name="quiet_start">Start time</string>
+    <string name="quiet_end">End time</string>
+    <string name="always_allowed">Always allowed</string>
+    <string name="phone_settings">Phone, Settings</string>
     <string name="settings">Parent settings</string>
     <string name="lock_message">Lock screen message</string>
     <string name="reset">Go back to Essentials</string>

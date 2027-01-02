@@ -80,7 +80,19 @@ From version 0.3.0, you can limit how long an app can be used each day.
 
    The switch can be greyed out if you installed or updated Dek from a downloaded file. To unlock it, open Dek's app info in Android Settings, tap the menu in the top corner, then tap **Allow restricted settings**.
 
+From version 0.3.1, your child can open Dek to see the time left today without the PIN.
+
 When the time is up, the app closes until midnight. If you turn off usage access, apps with a limit stay closed.
+
+## Set quiet hours
+
+From version 0.3.1, you can close most apps at the same time every day, such as overnight.
+
+1. Unlock Dek with your PIN and turn on **Use quiet hours**.
+2. Set the **Start time** and **End time**.
+3. Tap **Always allowed** and choose the apps that stay open. Phone and Settings always work.
+
+Closed apps don't show notifications. If you leave Messages closed, your child won't see new texts until quiet hours end.
 
 ## Add a lock screen message
 

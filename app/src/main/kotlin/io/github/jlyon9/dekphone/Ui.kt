@@ -103,6 +103,15 @@ class Ui(private val context: Context) {
         }
     }
 
+    /** An app's name on the left and its time left on the right. */
+    fun ViewGroup.timeRow(app: String, time: String, color: Int) {
+        val row = LinearLayout(context)
+        row.text(app).layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+        row.text(time, color = color).layoutParams =
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(16) }
+        addView(row, below(12))
+    }
+
     fun ViewGroup.settingSwitch(label: Int, on: Boolean, top: Int, change: (Boolean) -> Unit) =
         MaterialSwitch(context).also {
             it.setText(label)
@@ -160,6 +169,38 @@ class Ui(private val context: Context) {
         layout.addView(field)
         addView(layout, below(12))
         return field
+    }
+
+    /** A setting with its value under it. */
+    fun valueRow(label: Int, value: String, action: () -> Unit): View = column().apply {
+        text(context.getString(label))
+        text(value, M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant)
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(72)
+        setPadding(dp(20), dp(10), dp(20), dp(10))
+        setBackgroundResource(resolve(android.R.attr.selectableItemBackground))
+        setOnClickListener { action() }
+    }
+
+    /** A setting with a switch, and a description under its name. */
+    fun toggleRow(label: Int, about: Int, on: Boolean, change: (Boolean) -> Unit): View {
+        val switch = MaterialSwitch(context).apply {
+            contentDescription = context.getString(label)
+            isChecked = on
+            setOnCheckedChangeListener { _, checked -> change(checked) }
+        }
+        return LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(72)
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+            val words = column()
+            words.text(context.getString(label)).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            words.text(context.getString(about), M.attr.textAppearanceBodyMedium, M.attr.colorOnSurfaceVariant)
+            addView(words, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(16) })
+            addView(switch)
+            setBackgroundResource(resolve(android.R.attr.selectableItemBackground))
+            setOnClickListener { switch.toggle() }
+        }
     }
 
     fun actionRow(label: Int, color: Int = M.attr.colorOnSurface, action: () -> Unit) =

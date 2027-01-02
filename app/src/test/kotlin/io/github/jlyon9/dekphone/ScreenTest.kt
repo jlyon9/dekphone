@@ -9,6 +9,8 @@ import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.R as A
+import com.google.android.material.R as M
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -89,6 +91,90 @@ class ScreenTest {
         confirm(ShadowDialog.getLatestDialog())
         assertFalse(phone.policy.isActive)
         assertFalse(phone.isHidden(GAME))
+    }
+
+    @Test fun showsTimeLeftWithoutThePin() {
+        phone.policy.start(PIN)
+        open()
+        assertFalse(shows("Time left today"))
+
+        phone.allowUsageAccess(true)
+        phone.policy.setLimit(CALCULATOR, 30)
+        reopen()
+        assertTrue(shows("Time left today"))
+        assertTrue(shows("30 min"))
+        assertTrue(shows("Usage resets at midnight"))
+        assertFalse(shows("No limit"))
+
+        phone.policy.startPause()
+        reopen()
+        assertFalse(shows("Time left today"))
+        phone.policy.endPause()
+
+        phone.allowUsageAccess(false)
+        reopen()
+        assertTrue(shows("Ask a parent to turn on usage access"))
+        assertFalse(shows("30 min"))
+    }
+
+    @Test fun turnsOnQuietHours() {
+        phone.policy.start(PIN)
+        open()
+        unlock()
+        assertFalse(shows("Start time"))
+        views(screen).filterIsInstance<CompoundButton>().first { it.contentDescription == "Use quiet hours" }.performClick()
+        settle()
+        assertTrue(phone.policy.quietHours.on)
+        assertTrue(shows("9:00"))
+        assertTrue(shows("6:00"))
+
+        views(screen).first { it.hasOnClickListeners() && it is ViewGroup && views(it).any { v -> v is TextView && v.text == "Always allowed" } }.performClick()
+        settle()
+        val list = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+        list.performItemClick(null, 0, 0)
+        confirm(ShadowDialog.getLatestDialog())
+        assertTrue(phone.policy.rows().single { it.pkg == CALCULATOR }.alwaysAllowed)
+    }
+
+    @Test fun timePickerClosesWhenYouLeave() {
+        phone.policy.start(PIN)
+        phone.policy.setQuietHours(QuietHours(true, QuietHours.START, QuietHours.END))
+        open()
+        unlock()
+        views(screen).first { it.hasOnClickListeners() && it is ViewGroup && views(it).any { v -> v is TextView && v.text == "Start time" } }.performClick()
+        settle()
+        val picker = ShadowDialog.getLatestDialog()
+        assertTrue(picker.isShowing)
+        controller.pause()
+        settle()
+        assertFalse(picker.isShowing)
+    }
+
+    @Test fun roundsTimeLeftDown() {
+        open()
+        val activity = controller.get()
+        assertEquals("12 min", activity.timeText(12 * 60_000L + 59_000))
+        assertEquals("1 min", activity.timeText(60_000))
+        assertEquals("Less than 1 min", activity.timeText(59_999))
+        assertEquals("Time's up", activity.timeText(0))
+        assertEquals("Time's up", activity.timeText(-5_000))
+    }
+
+    @Test fun colorsTimeLeft() {
+        open()
+        val activity = controller.get()
+        val minute = 60_000L
+        assertEquals(A.attr.colorPrimary, activity.timeColor(30 * minute, 30))
+        assertEquals(A.attr.colorPrimary, activity.timeColor(5 * minute, 5))
+        assertEquals(M.attr.colorOnSurfaceVariant, activity.timeColor(30 * minute - 1, 30))
+        assertEquals(M.attr.colorOnSurfaceVariant, activity.timeColor(5 * minute, 30))
+        assertEquals(A.attr.colorError, activity.timeColor(5 * minute - 1, 30))
+        assertEquals(A.attr.colorError, activity.timeColor(0, 30))
+    }
+
+    private fun reopen() {
+        controller.pause().resume()
+        settle()
     }
 
     private fun open() {
