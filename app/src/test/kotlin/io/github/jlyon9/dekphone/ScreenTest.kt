@@ -150,6 +150,16 @@ class ScreenTest {
         assertFalse(picker.isShowing)
     }
 
+    @Test fun saysWhichKindOfUpdate() {
+        phone.policy.start(PIN)
+        open()
+        val development = Update("0.4.0", development = true)
+        val stable = Update("0.4.0", development = false)
+        assertEquals("Development version 0.4.0 is available", controller.get().updateText(development, true))
+        assertEquals("Stable version 0.4.0 is available", controller.get().updateText(stable, true))
+        assertEquals("Version 0.4.0 is available", controller.get().updateText(stable, false))
+    }
+
     @Test fun roundsTimeLeftDown() {
         open()
         val activity = controller.get()

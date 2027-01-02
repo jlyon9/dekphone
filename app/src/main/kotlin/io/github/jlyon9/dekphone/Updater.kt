@@ -14,20 +14,22 @@ import java.net.URL
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
+data class Update(val version: String, val development: Boolean)
+
 /** Checks GitHub for a newer version of Dek and installs it. Call it from a background thread. */
 class Updater(private val context: Context, private val policy: Policy) {
     val currentVersion: String
         get() = context.packageManager.getPackageInfo(context.packageName, 0).versionName!!
 
     /** Null if this is the latest version. */
-    fun newerVersion(): String? =
-        (if (policy.developmentVersions) latestOfAll() else latestStable()).takeIf { isNewer(it, currentVersion) }
+    fun newerVersion(): Update? =
+        (if (policy.developmentVersions) latestOfAll() else latestStable()).takeIf { isNewer(it.version, currentVersion) }
 
     /** Never returns. Android closes Dek if the install succeeds, and a failure throws. */
-    fun install(version: String): Nothing {
+    fun install(update: Update): Nothing {
         val apk = File(context.cacheDir, "dek.apk")
         try {
-            download("$REPO/releases/download/v$version/dek.apk", apk)
+            download("$REPO/releases/download/v${update.version}/dek.apk", apk)
             policy.allowUpdate()
             throw IOException(installAndWait(apk))
         } finally {
@@ -37,20 +39,20 @@ class Updater(private val context: Context, private val policy: Policy) {
     }
 
     /** Reads the version from the redirect. GitHub leaves out pre-releases. */
-    private fun latestStable(): String {
+    private fun latestStable(): Update {
         val connection = open("$REPO/releases/latest").apply { instanceFollowRedirects = false }
         try {
             // getHeaderField hides connection errors, but responseCode throws them.
             val code = connection.responseCode
             if (code !in 300..399) throw IOException("HTTP $code")
-            return versionFrom(connection.getHeaderField("Location"))
+            return Update(versionFrom(connection.getHeaderField("Location")), development = false)
         } finally {
             connection.disconnect()
         }
     }
 
     /** Includes pre-releases, which are the development versions. */
-    private fun latestOfAll(): String {
+    private fun latestOfAll(): Update {
         val connection = open(RELEASES)
         try {
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
@@ -111,12 +113,14 @@ class Updater(private val context: Context, private val policy: Policy) {
                 ?: throw IOException("Unexpected answer from GitHub: $address")
 
         /** The highest version in GitHub's list of releases. */
-        fun newest(json: String): String {
+        fun newest(json: String): Update {
             val releases = JSONArray(json)
-            return (0 until releases.length())
-                .mapNotNull { Regex("v(\\d+(\\.\\d+)*)").matchEntire(releases.getJSONObject(it).getString("tag_name")) }
-                .map { it.groupValues[1] }
-                .maxWithOrNull { a, b -> if (isNewer(a, b)) 1 else if (isNewer(b, a)) -1 else 0 }
+            return (0 until releases.length()).map(releases::getJSONObject)
+                .mapNotNull { release ->
+                    Regex("v(\\d+(\\.\\d+)*)").matchEntire(release.getString("tag_name"))
+                        ?.let { Update(it.groupValues[1], release.getBoolean("prerelease")) }
+                }
+                .maxWithOrNull { a, b -> if (isNewer(a.version, b.version)) 1 else if (isNewer(b.version, a.version)) -1 else 0 }
                 ?: throw IOException("No releases on GitHub")
         }
 

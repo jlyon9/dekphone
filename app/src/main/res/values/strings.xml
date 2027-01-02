@@ -52,6 +52,8 @@
     <string name="check_updates">Check for updates</string>
     <string name="up_to_date">Dek is up to date</string>
     <string name="update_available">Version %1$s is available</string>
+    <string name="update_development">Development version %1$s is available</string>
+    <string name="update_stable">Stable version %1$s is available</string>
     <string name="update">Update</string>
     <string name="check_failed">Could not check for updates</string>
     <string name="update_failed">Could not install the update</string>

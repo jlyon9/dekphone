@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
     private var note: String? = null
     private var lastApps = emptyList<AppRow>()
     private var updateStatus: String? = null
-    private var newVersion: String? = null
+    private var newVersion: Update? = null
     private var countdown: TextView? = null
     private var dialog: AlertDialog? = null
     private var timePicker: MaterialTimePicker? = null
@@ -173,18 +173,27 @@ class MainActivity : AppCompatActivity() {
     private fun checkForUpdates() = inBackground(updater::newerVersion) { result ->
         newVersion = result.getOrNull()
         updateStatus = result.fold(
-            { if (it == null) getString(R.string.up_to_date) else getString(R.string.update_available, it) },
+            { if (it == null) getString(R.string.up_to_date) else updateText(it, policy.developmentVersions) },
             { getString(R.string.check_failed) },
         )
         if (result.isFailure && unlocked) askForNetwork()
     }
+
+    fun updateText(update: Update, developmentVersions: Boolean): String = getString(
+        when {
+            !developmentVersions -> R.string.update_available
+            update.development -> R.string.update_development
+            else -> R.string.update_stable
+        },
+        update.version,
+    )
 
     /** Some phones, including those with LineageOS, can turn off network access for one app. */
     private fun askForNetwork() = confirm(R.string.network_question, R.string.network_yes) {
         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
     }
 
-    private fun installUpdate(version: String) = inBackground({ updater.install(version) }) {
+    private fun installUpdate(update: Update) = inBackground({ updater.install(update) }) {
         updateStatus = getString(R.string.update_failed)
     }
 
@@ -302,7 +311,7 @@ class MainActivity : AppCompatActivity() {
         content.card(M.attr.colorSurfaceContainer, top = 32) {
             text(getString(R.string.version, updater.currentVersion), M.attr.textAppearanceTitleMedium)
             updateStatus?.let { text(it, color = M.attr.colorOnSurfaceVariant, top = 4) }
-            newVersion?.let { version -> button(R.string.update) { installUpdate(version) } }
+            newVersion?.let { update -> button(R.string.update) { installUpdate(update) } }
             button(R.string.check_updates, M.attr.materialButtonTonalStyle, top = if (newVersion == null) 16 else 4) {
                 checkForUpdates()
             }

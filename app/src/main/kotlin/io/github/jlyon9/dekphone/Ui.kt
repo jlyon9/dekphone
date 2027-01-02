@@ -1,6 +1,7 @@
 package io.github.jlyon9.dekphone
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.text.InputType
@@ -124,11 +125,13 @@ class Ui(private val context: Context) {
 
     /** A small button that shows an app's daily limit. */
     fun limitButton(app: String, minutes: Int, action: () -> Unit): View {
-        val style = if (minutes > 0) M.attr.materialButtonTonalStyle else A.attr.borderlessButtonStyle
-        return MaterialButton(context, null, style).apply {
+        return MaterialButton(context, null, M.attr.materialButtonTonalStyle).apply {
             text = if (minutes > 0) context.getString(R.string.limit_short, minutes) else context.getString(R.string.no_limit)
             contentDescription = "$app, ${context.getString(R.string.limit_about)}, $text"
-            if (minutes == 0) setTextColor(color(M.attr.colorOnSurfaceVariant))
+            if (minutes == 0) {
+                backgroundTintList = ColorStateList.valueOf(color(M.attr.colorSurfaceContainerHighest))
+                setTextColor(color(M.attr.colorOnSurfaceVariant))
+            }
             minWidth = 0
             minimumWidth = 0
             setPadding(dp(12), 0, dp(12), 0)

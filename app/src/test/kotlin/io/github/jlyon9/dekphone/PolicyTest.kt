@@ -254,7 +254,9 @@ class PolicyTest {
     }
 
     @Test @Config(sdk = [35]) fun findsNewestVersion() {
-        val json = """[{"tag_name":"v0.3.0"},{"tag_name":"v0.10.0"},{"tag_name":"test"},{"tag_name":"v0.9.1"}]"""
-        assertEquals("0.10.0", Updater.newest(json))
+        val json = """[{"tag_name":"v0.3.0","prerelease":false},{"tag_name":"v0.10.0","prerelease":true},
+            {"tag_name":"test","prerelease":false},{"tag_name":"v0.9.1","prerelease":false}]"""
+        assertEquals(Update("0.10.0", development = true), Updater.newest(json))
+        assertEquals(Update("0.10.0", development = false), Updater.newest(json.replace("true", "false")))
     }
 }
