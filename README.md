@@ -92,7 +92,10 @@ Unlock Dek with your PIN and tap **Check for updates**.
 
 To get new versions before they are fully tested, turn on **Development versions**. Dek then checks GitHub about once a day and updates itself. Android does not allow going back to an older version, so if you turn this off, Dek stays on its current version until a newer stable version is out.
 
-In versions before 0.1.2, tap **Pause restrictions**, then download `dek.apk` from the [latest release](https://github.com/jlyon9/dekphone/releases/latest) on the phone and open it.
+> [!IMPORTANT]
+> Do not download and install `dek.apk` yourself. Use the QR code to set up a phone, then **Check for updates** to update it.
+>
+> Dek cannot restrict apps on a phone that was set up without the QR code. On Android 15 or later, updating from a downloaded file can block usage access, which daily limits need.
 
 ## Limitations
 
