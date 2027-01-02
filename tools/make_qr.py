@@ -2,7 +2,7 @@
 """Makes the QR codes for Dek.
 
     tools/make_qr.py APK               docs/qr.png, sets up a phone with the latest release
-    tools/make_qr.py APK --tag v0.1.0  out/setup-qr.png and out/download-qr.png for that release
+    tools/make_qr.py APK --tag v0.1.0  out/setup-qr.png for that release
 
 Add --check to confirm that the published download is the same APK.
 Needs the Python package "qrcode[pil]".
@@ -59,9 +59,6 @@ def main():
     out.parent.mkdir(exist_ok=True)
     qrcode.make(payload).save(out)
     print("Wrote", out)
-    if args.tag:
-        qrcode.make(url).save(out.with_name("download-qr.png"))
-        print("Wrote", out.with_name("download-qr.png"))
     print(payload)
 
 
