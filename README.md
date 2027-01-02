@@ -12,8 +12,9 @@ Dek turns an Android phone into a dumb phone for kids. Dek is installed via QR c
 Dek was written with Claude Code. I designed it and tested it on my own phone. Code review is welcome.
 
 <p>
-  <img src="docs/screenshots/locked.png" alt="Dek when locked, with the allowed apps and an Unlock with PIN button" width="170">
+  <img src="docs/screenshots/locked.png" alt="Dek when locked, with the allowed apps, an Unlock with PIN button and the time left today" width="170">
   <img src="docs/screenshots/apps.png" alt="Dek when unlocked, with a daily limit and a switch for each app" width="170">
+  <img src="docs/screenshots/quiet-hours.png" alt="Quiet hours in Dek, with the start time, the end time and the apps that are always allowed" width="170">
   <img src="docs/screenshots/paused.png" alt="Dek during a pause, with the time left and an End pause now button" width="170">
 </p>
 
@@ -33,9 +34,9 @@ Dek only allows the following apps by default:
 
 After setting a PIN, you can configure Dek to allow or deny any app except Phone and Settings.
 
-Dek also blocks installing apps, uninstalling apps, adding users and safe mode. From version 0.2.2, it also blocks USB debugging. From version 0.3.0, it also blocks sharing the phone's internet connection (hotspot) and changing the date and time. It does not restrict emergency calls or system updates.
+Dek also blocks installing apps, uninstalling apps, adding users, safe mode, USB debugging, sharing the phone's internet connection (hotspot) and changing the date and time. It does not restrict emergency calls or system updates.
 
-From version 0.2.2, Dek keeps the built-in emergency apps it recognizes, but it may hide a phone maker's own SOS app. If the phone has one, check that it is allowed after you set a PIN.
+Dek keeps the built-in emergency apps it recognizes, but it may hide a phone maker's own SOS app. If the phone has one, check that it is allowed after you set a PIN.
 
 ## Set up a phone
 
@@ -72,7 +73,7 @@ To stop using Dek, tap **Release this phone**.
 
 ## Set a daily limit
 
-From version 0.3.0, you can limit how long an app can be used each day.
+You can limit how long an app can be used each day.
 
 1. Unlock Dek with your PIN and tap **No limit** next to an app.
 2. Move the slider to the number of minutes and tap **Save**.
@@ -80,13 +81,13 @@ From version 0.3.0, you can limit how long an app can be used each day.
 
    The switch can be greyed out if you installed or updated Dek from a downloaded file. To unlock it, open Dek's app info in Android Settings, tap the menu in the top corner, then tap **Allow restricted settings**.
 
-From version 0.3.1, your child can open Dek to see the time left today without the PIN.
+Your child can open Dek to see the time left today without the PIN.
 
 When the time is up, the app closes until midnight. If you turn off usage access, apps with a limit stay closed.
 
 ## Set quiet hours
 
-From version 0.3.1, you can close most apps at the same time every day, such as overnight.
+You can close most apps at the same time every day, such as overnight.
 
 1. Unlock Dek with your PIN and turn on **Use quiet hours**.
 2. Set the **Start time** and **End time**.
